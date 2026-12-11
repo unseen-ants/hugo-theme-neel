@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 // The card is the hit area, not a tiny "Read →"
 // link. The title carries a stretched ::after overlay, so a click or tap anywhere on the card
-// follows it, while the pills and the read cue sit above the overlay as links of their own.
+// follows it, while the tags and the read cue sit above the overlay as links of their own.
 //
 // hitHref asks the page what a click would land on: the nearest enclosing <a> of whatever
 // elementFromPoint finds at the spot — an overlay counts, as it does for a real click. The spot
@@ -39,13 +39,13 @@ test.describe('homepage — essay list (desktop)', () => {
     expect(await hitHref(regular.locator('.elist-date'))).toBe(regularHref);
   });
 
-  // The pills are lifted above the overlay (z-index 2): a click on one opens its tag page, not
-  // the essay. Without the lift the overlay would swallow them and every pill would be dead.
-  test('tag pills stay links of their own', async ({ page }) => {
+  // The tags are lifted above the overlay (z-index 2): a click on one opens its tag page, not
+  // the essay. Without the lift the overlay would swallow them and every tag would be dead.
+  test('tags stay links of their own', async ({ page }) => {
     for (const n of [0, 1]) {
       const item = page.locator('.elist-item').nth(n);
       const essay = await item.locator('.elist-title, .elist-title-sm').getAttribute('href');
-      const pill = item.locator('.elist-tags .tag-pill').first();
+      const pill = item.locator('.elist-tags .elist-tag').first();
       const own = await pill.getAttribute('href');
       expect(own).toMatch(/\/tags\/[^/]+\/$/);
       expect(own).not.toBe(essay);
@@ -54,7 +54,7 @@ test.describe('homepage — essay list (desktop)', () => {
   });
 
   // A hover anywhere on the card lights its title. Over the date block the pointer is on the
-  // title's own overlay, so the link's :hover does it; over a tag pill — lifted above the overlay —
+  // title's own overlay, so the link's :hover does it; over a tag — lifted above the overlay —
   // the title link isn't hovered at all, and only the card's :hover can: that is what
   // `.elist-item:hover .elist-title` is for, so (b) fails without it while (a) still passes.
   test('hovering anywhere on a card lights its title', async ({ page }) => {
@@ -76,9 +76,69 @@ test.describe('homepage — essay list (desktop)', () => {
     await page.mouse.move(0, 0);
     await expect(title).toHaveCSS('color', rest);
 
-    // (b) over a tag pill, a link of its own above the overlay
-    await item.locator('.elist-tags .tag-pill').first().hover();
+    // (b) over a tag, a link of its own above the overlay
+    await item.locator('.elist-tags .elist-tag').first().hover();
     await expect(title).toHaveCSS('color', ACCENT);
+  });
+});
+
+// Each row ends in a side column that holds the essay's own tags and its read cue (owner decision
+// 2026-12-11; the mock sets the tags as pills above the title and the read cue under it, which left
+// the right-hand 45% of a wide row empty). Every row lists all its tags, the pinned one and the rest
+// alike, as plain labels: the first, the essay's topic, in the accent.
+test.describe('homepage — the row\'s side column (desktop)', () => {
+  test.beforeEach(async ({ page }) => { await page.goto('/'); });
+
+  test('every row ends in its own tags and read cue, at the right edge', async ({ page }) => {
+    const items = page.locator('.essays-section .elist-item');
+    const count = await items.count();
+    expect(count).toBeGreaterThan(1);
+    for (let n = 0; n < count; n++) {
+      const item = items.nth(n);
+      const at = `row ${n + 1}`;
+      // the tags and the read cue are in the side column, and nowhere in the body
+      await expect(item.locator('.elist-body .elist-tag, .elist-body .elist-foot'), at).toHaveCount(0);
+      await expect(item.locator('.elist-side .elist-foot .elist-read'), at).toHaveCount(1);
+      const box = await item.evaluate((el) => {
+        const r = (s) => el.querySelector(s).getBoundingClientRect();
+        return { row: el.getBoundingClientRect().right, side: r('.elist-side'), body: r('.elist-body'), tag: r('.elist-tag'), read: r('.elist-read') };
+      });
+      expect(Math.abs(box.side.right - box.row), `${at}: the side column ends at the row's edge`).toBeLessThan(1);
+      expect(box.side.left, `${at}: the side column is right of the body`).toBeGreaterThanOrEqual(box.body.right);
+      expect(Math.abs(box.tag.right - box.row), `${at}: its tags are right-aligned`).toBeLessThan(1);
+      expect(Math.abs(box.read.right - box.row), `${at}: its read cue is right-aligned`).toBeLessThan(1);
+    }
+  });
+
+  test('a row lists all its tags as plain labels: the topic first, in the accent', async ({ page }) => {
+    // the demo's essays carry two tags each, so a standard row shows more than its topic
+    const regular = page.locator('.essays-section .elist-item').nth(1);
+    await expect(regular.locator('.elist-pinned-label')).toHaveCount(0);
+    const tags = regular.locator('.elist-tag');
+    expect(await tags.count()).toBeGreaterThan(1);
+    await expect(tags.first()).toHaveCSS('color', ACCENT);
+    await expect(tags.nth(1)).not.toHaveCSS('color', ACCENT);
+    for (const tag of await tags.all()) {
+      await expect(tag).toHaveCSS('border-top-width', '0px'); // no pill: no outline, no fill
+      await expect(tag).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(tag).not.toHaveClass(/pill/);
+    }
+    // stacked, one to a line; each a 24px target of its own (WCAG 2.5.8), as they open different pages
+    const boxes = await tags.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; }));
+    for (const [n, box] of boxes.entries()) {
+      expect(box.height, `tag ${n + 1} is at least 24px tall`).toBeGreaterThanOrEqual(24);
+      if (n) expect(box.top, `tag ${n + 1} starts where tag ${n} ends, or below`).toBeGreaterThanOrEqual(boxes[n - 1].bottom - 0.01);
+    }
+  });
+
+  test('the side column never widens the page, down to the narrowest desktop', async ({ page }) => {
+    for (const width of [1440, 1200, 1199, 961]) {
+      await page.setViewportSize({ width, height: 900 });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(over, `no sideways scroll at ${width}px`).toBe(0);
+      const body = await page.locator('.essays-section .elist-item .elist-body').first().evaluate((el) => el.getBoundingClientRect().width);
+      expect(body, `the body keeps room for its title at ${width}px`).toBeGreaterThan(400);
+    }
   });
 });
 

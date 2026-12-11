@@ -38,7 +38,7 @@
        overlay is sized by the card, and position: relative on the link would
        shrink it to the link itself;
      · controls inside whole cards — .essay-tag, .essay-read,
-       .elist-tags .tag-pill, .elist-read, .subtag: the card is the target;
+       .elist-tag, .elist-read, .subtag: the card is the target;
      · controls already ≥ 44px — the mobile menu rows, .mobile-viewall,
        .hero-cta-primary, .post-nav-link, .author-card, the TOC box's summary
        and rows;

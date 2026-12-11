@@ -44,7 +44,7 @@ const CONTROLS = 'a[href], button, summary, [role=slider], .neel-trigger'; // th
 // Not given an area of their own (touch.css says why): they are asked only that nothing covers them.
 const IN_A_CARD = [
   '.essay-title', '.elist-title', '.elist-title-sm', '.mobile-lead-title', '.mobile-div-read', '.topic-card-title', // stretched-card links
-  '.essay-tag', '.essay-read', '.elist-tags .tag-pill', '.elist-read', '.subtag', // inside a card: the card is the target
+  '.essay-tag', '.essay-read', '.elist-tags .elist-tag', '.elist-read', '.subtag', // inside a card: the card is the target
 ].join(', ');
 const ALREADY_44 = ['.nav-mobile-menu a', '.mobile-viewall', '.hero-cta-primary', '.post-nav-link', '.author-card', '.toc-mobile-summary', '.toc-mobile-nav a'].join(', '); // asserted ≥ 44px
 const IN_TEXT = ['.prose a', '.list-desc a', '.term-desc a', '.njw-entry-note a'].join(', '); // inline links in running text: not probed at all
@@ -196,7 +196,7 @@ const PHONE_ROUTES = [
 ];
 // …and on a tablet: the links row, the desktop homepage list, the sidebar's TOC and TOPICS column
 const TABLET_ROUTES = [
-  { url: '/', track: [...CHROME, '.nav-editorial-links a', '.nav-editorial-cta', '.hero-cta-text', '.hero-cta-primary', '.masthead-link', '.masthead-find a', '.section-head-link', '.topic-pill', '.elist-title', '.elist-tags .tag-pill', '.neel-trigger'] },
+  { url: '/', track: [...CHROME, '.nav-editorial-links a', '.nav-editorial-cta', '.hero-cta-text', '.hero-cta-primary', '.masthead-link', '.masthead-find a', '.section-head-link', '.topic-pill', '.elist-title', '.elist-tags .elist-tag', '.neel-trigger'] },
   { url: '/posts/', track: [...CHROME, '.nav-editorial-links a', '.sidebar-filter', '.essay-title', '.essay-tag'] },
   { url: '/tags/platform/', track: [...CHROME, '.nav-editorial-links a', '.sidebar-filter', '.term-back'] },
   { url: '/tags/', track: [...CHROME, '.nav-editorial-links a', '.tag-index-link', '.term-back'] },

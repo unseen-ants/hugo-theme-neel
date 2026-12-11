@@ -4436,4 +4436,49 @@ test.describe('other site configurations', () => {
     }
   });
 
+  test("a homepage row's side column: an essay with no tags keeps its read cue, one long word of a tag breaks inside the column, and on Taj the labels are jade and the AA grey", async ({ page }) => {
+    // The demo's essays all have two short tags. A tag of one long word is wider than the column
+    // (200px below 1200px), and a flex item is as wide as its longest word unless it may shrink:
+    // without min-width: 0 it ran left over the body, above the title's overlay.
+    const essay = (n, tags) => `---\ntitle: "Essay ${n}"\ndate: 2026-01-0${n}\n${tags}---\n\nBody.\n`;
+    const site = buildSite({
+      config: `${BASE}mainSections = ["posts"]\n[taxonomies]\n  tag = "tags"\n[params.skin]\n  default = "taj"\n`,
+      files: {
+        'content/posts/one.md': essay(1, ''),
+        'content/posts/two.md': essay(2, 'tags: ["Softwareentwicklungsmethodenundverfahrenstechnik", "Short Tag"]\n'),
+      },
+    });
+    try {
+      expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
+      await page.setViewportSize({ width: 1100, height: 800 });
+      await servePublic(page, site);
+      await page.goto('http://fixture.test/');
+      const rows = page.locator('.essays-section .elist-item');
+      await expect(rows).toHaveCount(2);
+
+      const tagged = rows.nth(0); // the newer essay comes first
+      await expect(tagged.locator('.elist-title-sm')).toHaveText('Essay 2');
+      const tags = tagged.locator('.elist-tag');
+      await expect(tags).toHaveCount(2);
+      const box = await tagged.evaluate((el) => {
+        const r = (node) => { const b = node.getBoundingClientRect(); return { left: b.left, right: b.right }; };
+        return { side: r(el.querySelector('.elist-side')), body: r(el.querySelector('.elist-body')), tags: [...el.querySelectorAll('.elist-tag')].map(r) };
+      });
+      for (const [n, tag] of box.tags.entries()) {
+        expect(tag.left, `tag ${n + 1} stays inside the side column`).toBeGreaterThanOrEqual(box.side.left - 0.01);
+        expect(tag.right, `tag ${n + 1} ends at the column's edge, or before`).toBeLessThanOrEqual(box.side.right + 0.01);
+        expect(tag.left, `tag ${n + 1} is clear of the body`).toBeGreaterThanOrEqual(box.body.right);
+      }
+      await expect(tags.nth(0)).toHaveCSS('color', 'rgb(53, 107, 84)'); // Taj's --accent, 5.01:1 on its ground
+      await expect(tags.nth(1)).toHaveCSS('color', 'rgb(89, 87, 80)'); // --code-muted there, 5.84:1 (--text-3 is 4.38:1)
+
+      const bare = rows.nth(1);
+      await expect(bare.locator('.elist-title-sm')).toHaveText('Essay 1');
+      await expect(bare.locator('.elist-tags, .elist-tag')).toHaveCount(0);
+      await expect(bare.locator('.elist-side .elist-foot .elist-read')).toHaveCount(1);
+    } finally {
+      site.cleanup();
+    }
+  });
+
 });
