@@ -1,0 +1,25 @@
+{{- /* Term page — a year-grouped timeline of the essays under one taxonomy term:
+       /series/<series>/ and any taxonomy a site adds. Tags (and so topics) have
+       the archive layout in tags/term.html, authors their own richer
+       authors/term.html; neither reaches this template. */ -}}
+{{- /* run by baseof before the head, over the collection "main" paginates (paginate.html) */ -}}
+{{ define "paginate" }}{{ partial "paginate.html" (dict "page" . "pages" (partial "term-essays.html" .)) }}{{ end }}
+{{ define "main" }}
+{{- $paginator := .Paginate (partial "term-essays.html" .) -}}
+{{- /* Eyebrow reads the taxonomy: "Series" for series terms, "Tagged" otherwise. */ -}}
+{{- $eyebrow := i18n "taggedWith" -}}
+{{- if eq .Data.Singular "series" }}{{ $eyebrow = i18n "seriesLabel" }}{{ end -}}
+<div class="term-wrap">
+
+  <div class="term-eyebrow">{{ $eyebrow }}</div>
+  <h1 class="term-h1">{{ .Title }}</h1>
+  {{- with .Content }}<div class="term-desc">{{ . }}</div>{{ end }}
+
+  {{ partial "timeline.html" $paginator.Pages }}
+
+  {{ partial "pagination.html" $paginator }}
+
+  <a href="{{ (partialCached "essays.html" . site.Language.Lang).url }}" class="term-back">{{ i18n "allEssays" }}</a>
+
+</div>
+{{ end }}

@@ -1,0 +1,13 @@
+{{- /* author-param.html — the name in an `author` param (params.author, or a page's
+       `author:`). Hugo's own convention allows a string or a map with a name and
+       an email (rss.xml, Hugo's template, reads both): a string is the name, a
+       map gives its `name`, and anything else, a map without one included, gives
+       "", so the caller's fallback applies. Returns a string. A map used to reach
+       the masthead's monogram whole and stop the build at its substr. */ -}}
+{{- $name := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- with .name }}{{ $name = string . }}{{ end -}}
+{{- else if eq (printf "%T" .) "string" -}}
+  {{- $name = . -}}
+{{- end -}}
+{{- return $name -}}

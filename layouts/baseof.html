@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}"{{ with site.Language.Direction }} dir="{{ . }}"{{ end }}>
+{{- /* ── Skin — the page's `skin: neel|taj` front matter (which Hugo's own
+       `cascade` can set for a whole section; see README), else
+       params.skin.default, else "neel". Always "neel" or "taj" — anything else,
+       including a non-string (`skin: true`, `skin: [taj]`), falls back; emitted as
+       data-skin below and passed to head for the matching theme-color. */ -}}
+{{- /* The two palettes and each one's <meta theme-color> (its --bg in skins.css).
+       Values are printed to strings first: `index` errors on a bool key and
+       treats a list as a key path. */ -}}
+{{- $skins := dict "neel" "#0d1e35" "taj" "#e9e7df" -}}
+{{- $default := printf "%v" (site.Params.skin.default | default "neel") -}}
+{{- if not (isset $skins $default) }}{{ $default = "neel" }}{{ end -}}
+{{- $skin := printf "%v" (.Params.skin | default $default) -}}
+{{- if not (isset $skins $skin) }}{{ $skin = $default }}{{ end -}}
+{{- /* "paginate" — a layout that paginates (list.html and the term layouts) defines it, and it
+       runs here, before the head. The head names the page's own address, and a paginated
+       list's pages 2 and on each have one (paginate.html files it away for the head). Hugo
+       makes a page's paginator at the FIRST .Paginate or .Paginator call, and every later call
+       gets that paginator whatever it asks to paginate: the head cannot ask for one (it would
+       paginate .Pages, and the layout's own .Paginate of its essays would silently list the
+       wrong pages). The layout makes it first, over its own collection. Without a definition
+       the block is empty, and the head writes the permalink. */ -}}
+{{- block "paginate" . }}{{ end -}}
+<head>
+{{ partial "head.html" (dict "ctx" . "themeColor" (index $skins $skin)) }}
+</head>
+<body data-skin="{{ $skin }}" data-kind="{{ .Kind }}">
+  <div class="page">
+    {{ partial "nav.html" . }}
+    {{- /* Per-layout hooks, so the base template never asks which page it's on:
+           mainClass  an optional modifier class on <main> (empty by default);
+           mainAttrs  defaults to data-pagefind-body on single pages, scoping the
+                      search index to real content — the search page overrides
+                      it with data-pagefind-ignore so it never indexes its own UI.
+                      A page that is noindex itself, by its front matter or a section's
+                      `cascade` (its own .Params), has none: Pagefind leaves out a page
+                      without it, so the page is out of the site's own search as it is
+                      out of the search engines'. The site-wide `params.noindex`, which a
+                      staging site sets, is not read: the site keeps its search;
+           scripts    page-specific scripts after the shared nav.js. */ -}}
+    <main class="main-content{{ block "mainClass" . }}{{ end }}"{{ block "mainAttrs" . }}{{ if and .IsPage (not .Params.noindex) }} data-pagefind-body{{ end }}{{ end }}>
+      {{- block "main" . }}{{ end -}}
+    </main>
+    {{- /* the skin's motif as a band above the footer: always on the homepage,
+           elsewhere only on screens too narrow for the gutter texture (chrome.css) */}}
+    <div class="motif-strip" aria-hidden="true"></div>
+    {{ partial "footer.html" . }}
+  </div>
+  {{ partial "script.html" "js/nav.js" }}
+  {{- block "scripts" . }}{{ end }}
+</body>
+</html>

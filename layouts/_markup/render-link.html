@@ -1,0 +1,117 @@
+{{- /* render-link.html — Hugo's own embedded link hook (gohugoio/hugo,
+       tpl/tplimpl/embedded/templates/_markup/render-link.html, Apache-2.0; from v0.151.0 to
+       v0.168.0 only its indentation changed), changed so that
+       a link in essay text works from a site served under a subpath
+       (baseURL = https://example.org/sub/), where `[x](/posts/y/)` used to be written as
+       `/posts/y/` and dropped the /sub. What it does with the destination:
+         · a scheme (https:, mailto:, tel:, …), a protocol-relative //host, or a fragment
+           alone (#x): as written — Hugo's hook turns "#x" into the page's URL plus "#x";
+         · a path a page answers to (/posts/y/, /posts/y, y.md, a bundle's own folder…) or a
+           file of the page's bundle: that page's or file's RelPermalink, then the link's own
+           query and fragment, as written. A ../ is read from the folder of the page's file,
+           as Hugo reads it: ../posts/y/ answers, ../y/ in posts/x.md looks for content/y and
+           nothing does. Hugo's global assets (resources.Get) are no link target: a link
+           would publish the file;
+         · a path that already starts with the subpath (/sub/posts/y/, which is how `relref`
+           writes a page's URL on such a site, or /sub/ and /sub for the home page): looked
+           up as written first, then without the subpath, and when nothing answers it is
+           written as it is. The subpath is never added twice;
+         · otherwise a root-relative path (/files/x.pdf): under a subpath, the subpath in front of
+           the path as written, with no tidying (/files//x.pdf is /sub/files//x.pdf; relURL would
+           tidy //, ./ and ../ and drop the slash of a bad % escape); on a root site, as written;
+         · anything else (a relative path no page answers to): as written.
+       It never warns about a link it can't place, and never aborts on one (`try`).
+       For an ordinary link, and for the contrived shapes fixture-sites.spec holds (93 of
+       them, against a theme-less build), what it writes is Goldmark's own output wherever the
+       link isn't changed — Hugo's hook, through html/template, escaped a URL and a title
+       differently (' ( ) and non-ASCII in a URL, + ' " in a title; markdown-unescape.html,
+       markdown-reference.html and markdown-url.html port how Goldmark reads them). A
+       destination Goldmark would refuse (javascript:, vbscript:, file:, data: other than a
+       png, gif, jpeg or webp image) is written empty, as Goldmark does — and also where
+       markup.goldmark.renderer.unsafe is set, which a template can't read. Known to differ:
+         · a byte of invalid UTF-8 in a URL. From Hugo v0.166.0 Goldmark leaves it as it is and
+           this percent-encodes it. Before, Goldmark dropped a cut-off byte sequence at the end
+           of a URL (x\xC3 was x) and encoded a bad byte together with the character after it
+           (x\xC3(y) was x%C3%28y)), where this writes x%C3 and x%C3(y);
+         · before Hugo v0.166.0, a "%", a hex digit and then any character outside Goldmark's
+           safe set other than a "%" (x%2"y, <x%2 y>, x%2[, x%2é, …): Goldmark kept that third
+           character as it is, HTML-escaped where it must be (x%2&quot;y), and this
+           percent-encodes it (x%2%22y). From v0.166.0 (Goldmark v1.8.6) an escape is a "%" and
+           two hex digits, so its third character is always one and there is no such difference;
+         · before Hugo v0.165.0, a data:image/svg+xml destination: Goldmark let it through
+           (v1.8.4 turned it away), and this writes it empty on every Hugo;
+         · on Hugo v0.158 and v0.159, `[a](javascript&#58;alert(1))`, `[a](&#106;avascript:alert(1))`,
+           `[a](javascript&colon;alert(1))` and the autolinks <javascript:alert(1)> and
+           <data:text/html;base64,PHNjcmlwdD4=>: Hugo's renderer checked the raw destination and
+           skipped autolinks until v0.160.0, so a theme-less build writes href="javascript:…"
+           for them, where this writes them empty on every Hugo. That is the safe direction, and
+           it stays.
+       An autolink (<https://…>, a bare URL) comes through this hook too, its label raw:
+       it's escaped here as Goldmark escapes it, and its destination is not read for
+       backslash escapes or references, which Goldmark does not read there either.
+       The hook writes no whitespace: it sits inside running text. */ -}}
+{{- /* an autolink's label arrives raw, a link's text already as HTML: only the raw one equals the plain text of itself */ -}}
+{{- $text := printf "%s" .Text -}}
+{{- $raw := eq $text .PlainText -}}
+{{- /* An autolink's destination is its label, with mailto: or the linkify scheme in front at most, and Goldmark
+       writes it as it is: no backslash escape, no reference. A link whose raw label is its destination has none
+       to read either, so nothing is lost by taking it for one. */ -}}
+{{- $auto := and $raw (not .Title) (or (eq $text .Destination) (eq (print "mailto:" $text) .Destination) (eq (print "https://" $text) .Destination) (eq (print "http://" $text) .Destination)) -}}
+{{- $dest := .Destination -}}
+{{- if not $auto }}{{ $dest = partial "markdown-unescape.html" (dict "text" .Destination "title" false) }}{{ end -}}
+{{- $href := $dest -}}
+{{- if and (findRE `(?i)^(javascript|vbscript|file|data):` $dest 1) (not (findRE `(?i)^data:image/(png|gif|jpeg|webp);` $dest 1)) -}}
+  {{- $href = "" -}}
+{{- else if not (or (hasPrefix $dest "//") (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $dest 1)) -}}
+  {{- $parts := index (findRESubmatch `(?s)^([^?#]*)(.*)$` $dest 1) 0 -}}
+  {{- $rest := index $parts 2 -}}
+  {{- /* the subpath of the baseURL: "/sub", and "" on a root site */ -}}
+  {{- $base := strings.TrimSuffix "/" (urls.Parse site.BaseURL).Path -}}
+  {{- /* the paths to look up, decoded: the destination's own; and, when it already starts with the
+         subpath (/sub/posts/y/, as `relref` writes it, or the home page as /sub/ or /sub), the same
+         without it, tried second, so a path that answered before still answers the same */ -}}
+  {{- $paths := slice -}}
+  {{- $prefixed := false -}}
+  {{- with strings.TrimPrefix "./" (index $parts 1) -}}
+    {{- $lookup := . -}}
+    {{- with try (urls.Parse .) }}{{ with .Value }}{{ $lookup = .Path }}{{ end }}{{ end -}}
+    {{- $paths = $paths | append $lookup -}}
+    {{- if and $base (or (eq $lookup $base) (hasPrefix $lookup (print $base "/"))) -}}
+      {{- $prefixed = true -}}
+      {{- $paths = $paths | append (or (strings.TrimPrefix $base $lookup) "/") -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $found := false -}}
+  {{- range $paths -}}
+    {{- if not $found -}}
+      {{- with or ($.PageInner.GetPage .) ($.PageInner.Resources.Get .) -}}
+        {{- with .RelPermalink }}{{ $href = printf "%s%s" . $rest }}{{ $found = true }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* nothing answers: a root-relative path gains the subpath, unless it has it already: then it stays as written.
+         The subpath is relURL's own ("x" comes back as "/sub/x", or "/x" under canonifyURLs, where Hugo adds it
+         later), put in front of the path as written (escaped below, with every other href): relURL itself
+         takes "a:b/" for a URL with a scheme and returns it untouched, and site-url.html, which front matter
+         paths still go through, skips any value with a colon, so a colon kept the subpath off. */ -}}
+  {{- if and (not $found) (not $prefixed) (hasPrefix $dest "/") $base -}}
+    {{- $href = printf "%s%s" (strings.TrimSuffix "x" (relURL "x")) (strings.TrimPrefix "/" $dest) -}}
+  {{- end -}}
+{{- end -}}
+{{- $title := "" -}}
+{{- with .Title -}}
+  {{- $title = partial "markdown-unescape.html" (dict "text" . "title" true) -}}
+  {{- $title = replace $title "&" "&amp;" -}}
+  {{- $title = replace $title "<" "&lt;" -}}
+  {{- $title = replace $title ">" "&gt;" -}}
+  {{- $title = replace $title "\"" "&quot;" -}}
+{{- end -}}
+{{- if $raw -}}
+  {{- $text = replace $text "&" "&amp;" -}}
+  {{- $text = replace $text "<" "&lt;" -}}
+  {{- $text = replace $text ">" "&gt;" -}}
+  {{- $text = replace $text "\"" "&quot;" -}}
+{{- end -}}
+{{- $a := printf `<a href="%s"` (replace (partial "markdown-url.html" $href) "&" "&amp;") -}}
+{{- with $title }}{{ $a = printf `%s title="%s"` $a . }}{{ end -}}
+{{- printf "%s>%s</a>" $a $text | safeHTML -}}

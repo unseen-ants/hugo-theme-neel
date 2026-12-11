@@ -1,0 +1,86 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — touch targets (hit targets ≥ 44px).
+   On any device with a touch screen every standalone control answers a tap at
+   least 44×44px: an invisible ::before centred on it widens the hit area
+   without moving a pixel, so the layout and a mouse-only device see no
+   change. The last layer, because the list names components from every other.
+
+   `any-pointer`, not `pointer`: a touch laptop's main pointer is its
+   trackpad, yet its screen is tapped too. There the areas answer the mouse
+   as well — invisible, and never over a neighbour, so a click that only just
+   misses lands — and Chromium's keyboard focus ring outlines them (a known
+   limitation).
+
+   Packed rows grow only into their gaps, never onto a neighbour — exceptions
+   to the 44px, each capped at what its row leaves (half the gap a
+   side, so two neighbours' areas meet and never cross):
+     · the essay's tag pills, 6px apart, grow 3px a side (the ::before is sized
+       from the padding box, so the pill's 1px border is added back);
+     · the archive's TOPICS rows, 3px apart in the column and 4px in the wrap,
+       grow 1.5px a side;
+     · the sidebar TOC's rows, 2px apart (a touch tablet, ≥961), grow 1px;
+     · the audio player's download icon grows 8px a side, which is the whole
+       gap to the speed pill;
+     · the breadcrumb wraps at ≤600, its lines 6px apart and its links 16px
+       tall: its areas keep the full 44px but grow downward only, from the
+       link's top, so a link on the second line never reaches up over "Home".
+       Home's own reach down covers the gap and lies under the later link,
+       whose box wins;
+     · a byline of several authors is one sentence of links: it wraps line over
+       line (16px apart, the links 13px tall) and short names sit a comma
+       apart, so each link takes its own line box and no more — a lone author
+       keeps the full 44px.
+   Where two areas meet in a gap, the later one in the page takes the strip.
+
+   Left out on purpose:
+     · stretched-card links — .essay-title, .elist-title, .elist-title-sm,
+       .mobile-lead-title, .mobile-div-read, .topic-card-title: their ::after
+       overlay is sized by the card, and position: relative on the link would
+       shrink it to the link itself;
+     · controls inside whole cards — .essay-tag, .essay-read,
+       .elist-tags .tag-pill, .elist-read, .subtag: the card is the target;
+     · controls already ≥ 44px — the mobile menu rows, .mobile-viewall,
+       .hero-cta-primary, .post-nav-link, .author-card, the TOC box's summary
+       and rows;
+     · inline links in running text — .prose a, .list-desc a, .term-desc a,
+       the journal's notes (WCAG 2.5.8's inline exception).
+   .neel-trigger, the colophon's pill, stands in for its <summary>, whose own
+   ::before/::after draw the flanking dashed rules: a tap on the pill's area
+   bubbles to the summary and toggles it.
+
+   :where() adds no specificity, so a control that sets its own position keeps
+   it. The two selector lists must stay identical.
+   ════════════════════════════════════════════════════════════════ */
+@media (any-pointer: coarse) {
+  :where(.nav-editorial-brand, .nav-editorial-links a, .nav-editorial-cta, .nav-burger, .footer-links a,
+    .hero-cta-text, .masthead-link, .masthead-find a, .section-head-link, .topic-pill, .mobile-topic-pill,
+    .neel-trigger, a.pag-link, .term-back, .tag-index-link, .article-breadcrumb a, .article-tags .tag-pill,
+    a.article-byline-link, .ap-cta, .ap-play, .ap-bar-wrap, .ap-speed, .ap-download, .series-nav-name,
+    a.series-nav-title, .author-social a, .btn-ghost, .btn-text, .error-suggest-link, .sidebar-filter,
+    #TableOfContents a, .code-copy) { position: relative; }
+  :where(.nav-editorial-brand, .nav-editorial-links a, .nav-editorial-cta, .nav-burger, .footer-links a,
+    .hero-cta-text, .masthead-link, .masthead-find a, .section-head-link, .topic-pill, .mobile-topic-pill,
+    .neel-trigger, a.pag-link, .term-back, .tag-index-link, .article-breadcrumb a, .article-tags .tag-pill,
+    a.article-byline-link, .ap-cta, .ap-play, .ap-bar-wrap, .ap-speed, .ap-download, .series-nav-name,
+    a.series-nav-title, .author-social a, .btn-ghost, .btn-text, .error-suggest-link, .sidebar-filter,
+    #TableOfContents a, .code-copy)::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--hit-w, 44px));
+    height: max(100%, var(--hit-h, 44px));
+    transform: translate(-50%, -50%);
+  }
+
+  /* the breadcrumb wraps at ≤600 (its lines 6px apart): its areas grow downward only, from
+     the link's top, so a link on the second line never reaches up over "Home" */
+  .article-breadcrumb a::before { top: 0; transform: translateX(-50%); }
+
+  /* packed rows: grow into the gap only, so a tap never lands on a neighbour */
+  .article-tags .tag-pill { --hit-w: calc(100% + 8px); --hit-h: calc(100% + 8px); }  /* 6px gaps + the 1px borders */
+  .sidebar-filter        { --hit-w: calc(100% + 3px); --hit-h: calc(100% + 3px); }  /* 3–4px gaps */
+  #TableOfContents a     { --hit-h: calc(100% + 2px); }                            /* 2px gaps, a touch tablet ≥961 */
+  .ap-download           { --hit-w: calc(100% + 16px); }                           /* 8px from the speed pill */
+  a.article-byline-link:not(:only-of-type) { --hit-w: 100%; --hit-h: 1lh; }        /* several authors: one line box each */
+}

@@ -1,0 +1,76 @@
+{{- /* Image render hook — in-prose figures.
+       Standalone (block) images become <figure> with an optional <figcaption>;
+       inline images stay bare <img>. No card thumbnails or cover heroes — essays
+       and lists stay text-forward; this is the one place images appear in prose.
+       The image is written as src, alt, title, loading="lazy" and decoding="async" and
+       nothing else: a markdown attribute such as {.wide} or {width=300} is dropped.
+
+       Block detection needs `markup.goldmark.parser.wrapStandAloneImageWithinParagraph
+       = false` (set in hugo.toml). Caption source: the markdown image title
+       (`![alt](src "caption")`), or an `imageCaption` markdown attribute, which wins and leaves
+       the title as the image's tooltip. Either is read as markdown. The attribute reaches the hook
+       when the site sets `markup.goldmark.parser.attribute.block = true` and writes it on the
+       line after a standalone image:
+         ![Alt](/img/b.png)
+         {imageCaption="Caption *B*"}
+       Hugo lower-cases an attribute's name, so the hook reads `imagecaption`.
+
+       The src and the title attribute are read as Goldmark reads them, a backslash escape and a
+       character reference first (`\_`, `&amp;`: markdown-unescape.html), and html/template
+       escapes each as it writes it. What the src points at:
+         · a root-relative path ("/img/x.png", a file in static/): under the baseURL, as `listen:`
+           does (site-url.html). Hugo's own hook passes it through, which drops the subpath of a
+           baseURL like https://example.org/blog/;
+         · a relative path (x.png, ./x.png, img/x.png?v=1#f) that names a file of the page's
+           bundle: that file's RelPermalink, then the query and fragment as written. As written,
+           the path is read from the page's own URL, and the file is not there. Hugo publishes a
+           bundle's file once for the languages that share it (index.fr.md beside index.md), at
+           /posts/b/x.png, so a translated page, /fr/posts/b/, has no copy beside it; and with
+           uglyURLs the page is /posts/b.html, where x.png is /posts/x.png. A path no file of the
+           bundle answers to stays as written. Hugo's own hook looks in the site's assets too
+           (resources.Get); this one does not: an image in prose is the page's own file, and an
+           asset's RelPermalink would publish it;
+         · a scheme (https:, mailto:, …), or a protocol-relative //host: as written, but for what
+           follows.
+
+       A src with a scheme a page should never load from is written empty (`src=""`), as
+       Goldmark does and as the link hook does (render-link.html): javascript:, vbscript:,
+       file:, and data: other than an image, in any letter case, the destination read for
+       references first (&#106;avascript: spells the scheme). One difference from Goldmark is
+       deliberate: any data:image/ stays. Goldmark lets a data:image/ source through only for a
+       png, gif, jpeg or webp (an SVG too, before v1.8.4, Hugo 0.165), and only with the ";" after
+       the type, so it blanks the URL-encoded SVG (data:image/svg+xml,%3Csvg…%3E), avif, bmp and
+       x-icon. An image loaded by an <img> runs no script, whichever image it is, so none is a
+       risk there (a link to an SVG is another matter, and render-link.html turns it away). Apart
+       from that this hook claims no byte parity with Goldmark: it writes the markup above, and
+       html/template escapes the src (a "+" is "&#43;", "(" and ")" are percent-encoded). */ -}}
+{{- $dest := partial "markdown-unescape.html" (dict "text" .Destination "title" false) -}}
+{{- $u := $dest -}}
+{{- if and (findRE `(?i)^(javascript|vbscript|file|data):` $dest 1) (not (findRE `(?i)^data:image/` $dest 1)) -}}
+  {{- $u = "" -}}
+{{- else if and (hasPrefix $dest "/") (not (hasPrefix $dest "//")) -}}
+  {{- $u = partial "site-url.html" $dest -}}
+{{- else if not (or (hasPrefix $dest "//") (findRE `^[A-Za-z][A-Za-z0-9+.-]*:` $dest 1)) -}}
+  {{- /* a relative path: a file of the page's bundle, looked up as render-link.html does, decoded and without a leading ./ */ -}}
+  {{- $parts := index (findRESubmatch `(?s)^([^?#]*)(.*)$` $dest 1) 0 -}}
+  {{- with strings.TrimPrefix "./" (index $parts 1) -}}
+    {{- $lookup := . -}}
+    {{- with try (urls.Parse .) }}{{ with .Value }}{{ $lookup = .Path }}{{ end }}{{ end -}}
+    {{- with $.PageInner.Resources.Get $lookup -}}
+      {{- with .RelPermalink }}{{ $u = printf "%s%s" . (index $parts 2) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $u = $u | safeURL -}}
+{{- $title := "" -}}
+{{- with .Title }}{{ $title = partial "markdown-unescape.html" (dict "text" . "title" true) }}{{ end -}}
+{{- $cap := .Title -}}
+{{- with .Attributes }}{{ with .imagecaption }}{{ $cap = . }}{{ end }}{{ end -}}
+{{- if .IsBlock -}}
+<figure class="prose-figure">
+  <img src="{{ $u }}" alt="{{ .PlainText }}"{{ with $title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async">
+  {{- with $cap }}<figcaption>{{ . | markdownify }}</figcaption>{{ end }}
+</figure>
+{{- else -}}
+<img src="{{ $u }}" alt="{{ .PlainText }}"{{ with $title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async">
+{{- end -}}

@@ -1,0 +1,35 @@
+{{- /* keywords.html — the text of <meta name="keywords"> for a page (the context): the site's
+       `params.keywords`, then the page's own `keywords`, then its tags. Each of the first two
+       is a string or a list, and a string is read as comma-separated ("a, b"); a tag is one
+       keyword, whatever it holds. Every entry is trimmed and an empty one dropped; one that
+       repeats an earlier entry in any letter case is dropped too (the first spelling stays).
+       They join with ", " and the result is empty when there are none, so the page writes no
+       tag. Not Hugo's `append`: it nests a list of strings (a page's keywords and tags are
+       []string) onto the site's (a TOML list is []interface{}) and the nest prints as nothing,
+       so the page's own were lost and the tag ended in ", ". */ -}}
+{{- $entries := slice -}}
+{{- range slice site.Params.keywords .Params.keywords -}}
+  {{- $source := . -}}
+  {{- if not (reflect.IsSlice $source) }}{{ $source = slice $source }}{{ end -}}
+  {{- range $source -}}
+    {{- if and . (not (reflect.IsMap .)) (not (reflect.IsSlice .)) -}}
+      {{- range split (printf "%v" .) "," }}{{ $entries = $entries | append . }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $tags := .Params.tags -}}
+{{- if and $tags (not (reflect.IsSlice $tags)) }}{{ $tags = slice $tags }}{{ end -}}
+{{- range $tags -}}
+  {{- $entries = $entries | append (printf "%v" .) -}}
+{{- end -}}
+{{- $seen := dict -}}
+{{- $keywords := slice -}}
+{{- range $entries -}}
+  {{- $keyword := replaceRE `^\s+|\s+$` "" . -}}
+  {{- $key := lower $keyword -}}
+  {{- if and $keyword (not (index $seen $key)) -}}
+    {{- $seen = merge $seen (dict $key true) -}}
+    {{- $keywords = $keywords | append $keyword -}}
+  {{- end -}}
+{{- end -}}
+{{- return (delimit $keywords ", ") -}}

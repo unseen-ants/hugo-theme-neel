@@ -1,0 +1,194 @@
+{{- /* essay.html — the full essay reading experience, rendered by single.html for
+       pages in the essay sections (essays.html: Hugo's mainSections). Everything
+       else gets single.html's generic page.
+
+       Structure:
+         .article-wrap
+           .article-body (grid: header+prose share one measure | sticky TOC right)
+             header.article-header  → breadcrumb · tag-pills · title · standfirst · meta(+LISTEN)
+             details.toc-mobile     → ≤960px: the same TOC as a closed, collapsible "On this page" box
+                                      (only when it has entries)
+             div.prose              → .Content (figures via _markup/render-image.html)
+             aside.toc-sidebar      → Hugo's .TableOfContents + scroll-spy (only when it has entries; hidden ≤960)
+           footer.article-footer    → prev/next cards (only when one exists)
+
+       Behaviour JS (TOC scroll-spy, reading-progress, audio) is loaded only for
+       essays, by single.html's "scripts" block; essay.js creates #read-progress.
+       Audio is opt-in via per-post `listen:` front matter — a page-bundle file, a
+       site path (site-url.html: under the baseURL, leading slash or not) or a URL. Not `audio:`: Hugo's own convention reads that as a LIST
+       of URLs (the embedded OpenGraph partial iterates it). Optionally `listenDuration:`,
+       its length as "m:ss" or "h:mm:ss": the CTA's "(N min)" and the player's total then show
+       it from the start and the file isn't fetched until the player opens (preload="none");
+       without it the browser reads the length from the file (preload="metadata") and
+       audio-player.js fills both in. No web storage. */ -}}
+{{- $tags := .GetTerms "tags" -}}
+{{- /* Hugo's own TOC honours markup.tableOfContents (H2–H3 by default); an essay
+       with no headings in that range gets no TOC column. */ -}}
+{{- $toc := .TableOfContents -}}
+{{- $hasTOC := in $toc "<a " -}}
+{{- $listen := "" -}}
+{{- with .Params.listen -}}
+  {{- if eq (printf "%T" .) "string" -}}
+    {{- with $.Resources.Get . }}{{ $listen = .RelPermalink }}{{ else }}{{ $listen = partial "site-url.html" . }}{{ end -}}
+  {{- else -}}
+    {{- warnf "%s: `listen:` should be the path or URL of an audio file, got %v" $.File.Path . -}}
+  {{- end -}}
+{{- end -}}
+{{- /* `listenDuration:` in seconds, -1 when unset or not a length (a warning, then as if unset). Parsed with
+       `float`: `int "08"` reads a leading zero as octal and errors. h:mm:ss takes minutes and seconds
+       below 60; m:ss takes any minutes, so "62:03" is as good as "1:02:03". */ -}}
+{{- $listenSecs := -1 -}}
+{{- with .Params.listenDuration -}}
+  {{- $text := "" -}}
+  {{- if eq (printf "%T" .) "string" }}{{ $text = strings.TrimSpace . }}{{ end -}}
+  {{- with findRESubmatch `^(\d+):([0-5]\d)$` $text 1 -}}
+    {{- $m := index . 0 -}}
+    {{- $listenSecs = add (mul 60 (int (float (index $m 1)))) (int (float (index $m 2))) -}}
+  {{- else with findRESubmatch `^(\d+):([0-5]\d):([0-5]\d)$` $text 1 -}}
+    {{- $m := index . 0 -}}
+    {{- $listenSecs = add (add (mul 3600 (int (float (index $m 1)))) (mul 60 (int (float (index $m 2))))) (int (float (index $m 3))) -}}
+  {{- else -}}
+    {{- warnf "%s: `listenDuration:` should be the length of the audio as \"m:ss\" or \"h:mm:ss\", got %v" $.File.Path . -}}
+  {{- end -}}
+{{- end -}}
+{{- $hasLength := ge $listenSecs 0 -}}
+<div class="article-wrap">
+  <div class="article-body{{ if not $hasTOC }} article-body--no-toc{{ end }}">
+
+    <header class="article-header">
+      <nav class="article-breadcrumb" aria-label="{{ i18n "breadcrumb" }}">
+        <a href="{{ site.Home.RelPermalink }}">{{ i18n "home" }}</a>
+        {{- with .CurrentSection }}
+        <span class="article-breadcrumb-sep" aria-hidden="true">/</span>
+        <a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+        {{- end }}
+        {{- with $tags }}
+        <span class="article-breadcrumb-sep" aria-hidden="true">/</span>
+        <span>{{ (index . 0).LinkTitle }}</span>
+        {{- end }}
+      </nav>
+
+      {{- with $tags }}
+      <div class="article-tags">
+        {{- range . }}<a href="{{ .RelPermalink }}" class="pill tag-pill">{{ .LinkTitle }}</a>{{ end }}
+      </div>
+      {{- end }}
+
+      <h1 class="article-h1">{{ .Title }}</h1>
+
+      {{- with .Params.summary }}
+      <p class="article-standfirst">{{ . }}</p>
+      {{- end }}
+
+      <div class="article-meta">
+        {{- /* Each item carries the "·" that follows it, the two together one
+               .article-meta-item: the line wraps between items, so a wrapped line
+               ends with a separator and never opens with one. */ -}}
+        {{- /* Byline — only when the essay names explicit authors (single-author
+               sites stay clean; the masthead already carries the site identity).
+               Each links to its /authors/<name>/ page when the site declares the
+               `authors` taxonomy (authors.html); the last pair joins with "&". */ -}}
+        {{- with partial "authors.html" . }}
+        {{- $n := len . -}}
+        <span class="article-meta-item">
+          <span class="article-byline">{{ i18n "byLine" }} {{ range $i, $a := . }}{{ if gt $i 0 }}{{ if eq $i (sub $n 1) }} &amp; {{ else }}, {{ end }}{{ end }}{{ with $a.page }}<a href="{{ .RelPermalink }}" class="article-byline-link" rel="author">{{ $a.name }}</a>{{ else }}<span class="article-byline-link">{{ $a.name }}</span>{{ end }}{{ end }}</span>
+          <span class="article-meta-sep" aria-hidden="true">·</span>
+        </span>
+        {{- end }}
+        <span class="article-meta-item">
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>
+          <span class="article-meta-sep" aria-hidden="true">·</span>
+        </span>
+        <span class="article-meta-item">
+          <span>{{ .ReadingTime }} {{ i18n "minRead" }}</span>
+          {{- if $listen }}
+          <span class="article-meta-sep" aria-hidden="true">·</span>
+          {{- end }}
+        </span>
+        {{- with $listen }}
+        <button class="ap-cta" id="ap-cta" type="button" aria-expanded="false" aria-controls="ap-player">
+          <span class="ap-play-circle">
+            <svg class="ap-cta-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </span>
+          {{ i18n "listen" }} <span class="ap-cta-dur" data-unit="{{ i18n "minShort" }}">{{ if $hasLength }}({{ int (math.Max 1 (math.Round (div (float $listenSecs) 60))) }} {{ i18n "minShort" }}){{ end }}</span>
+        </button>
+        <audio id="ap-audio" preload="{{ if $hasLength }}none{{ else }}metadata{{ end }}" src="{{ . }}"></audio>
+        <div class="ap-player" id="ap-player" role="group" aria-label="{{ i18n "audioPlayer" }}">
+          {{- /* The button's name follows the player's state (audio-player.js): it starts as the icon it draws */}}
+          <button class="ap-play" id="ap-play" type="button" aria-label="{{ i18n "pause" }}" data-play="{{ i18n "play" }}" data-pause="{{ i18n "pause" }}">
+            <svg id="ap-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <div class="ap-track">
+            <span class="ap-time" id="ap-cur">0:00</span>
+            <div class="ap-bar-wrap" id="ap-bar" role="slider" aria-label="{{ i18n "seek" }}" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="ap-bar-track">
+                <div class="ap-bar-fill" id="ap-fill"></div>
+                <div class="ap-handle" id="ap-handle"></div>
+              </div>
+            </div>
+            <span class="ap-time" id="ap-dur">{{ if $hasLength }}{{ printf "%d:%02d" (div $listenSecs 60) (mod $listenSecs 60) }}{{ else }}–:––{{ end }}</span>
+            {{- /* a failed load's message, in place of the track above; always here and rendered, empty when all is well, so a screen reader announces it when it arrives */}}
+            <span class="ap-time ap-status" id="ap-status" role="status" data-error="{{ i18n "audioError" }}"></span>
+          </div>
+          <div class="ap-controls">
+            <button class="ap-speed" id="ap-speed" type="button"><span id="ap-speed-val">1×</span> <span class="visually-hidden">{{ i18n "playbackSpeed" }}</span></button>
+            <a class="ap-download" title="{{ i18n "downloadAudio" }}" href="{{ . }}" download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </a>
+          </div>
+        </div>
+        {{- end }}
+      </div>
+    </header>
+
+    {{- if $hasTOC }}
+    {{- /* ≤960px the sidebar TOC gives way to this box (the TOC becomes a collapsible
+           mobile box). A native <details>, closed by
+           default. It holds a copy of Hugo's TOC WITHOUT the TableOfContents id (one per page),
+           labelled by its summary; display:none above 960px, so only one "On this page"
+           navigation landmark ever shows. */ -}}
+    <details class="toc-mobile" data-pagefind-ignore>
+      <summary class="toc-mobile-summary"><span class="toc-mobile-label" id="toc-mobile-label">{{ i18n "onThisPage" }}</span><span class="toc-mobile-plus" aria-hidden="true">+</span></summary>
+      {{ replace $toc `<nav id="TableOfContents">` `<nav class="toc-mobile-nav" aria-labelledby="toc-mobile-label">` | safeHTML }}
+    </details>
+    {{- end }}
+
+    <div class="prose" id="prose">
+      {{ .Content }}
+    </div>
+
+    {{- if $hasTOC }}
+    {{- /* data-pagefind-ignore: the TOC/series-nav/prev-next are cross-reference
+           chrome (this essay's own headings + OTHER essays' titles); indexing them
+           pollutes per-essay search results, so keep the index to the prose. */ -}}
+    <aside class="toc-sidebar" data-pagefind-ignore>
+      <div class="toc-label" id="toc-label">{{ i18n "onThisPage" }}</div>
+      {{- /* name Hugo's <nav>, or it's a second unlabelled navigation landmark */}}
+      {{ replace $toc `<nav id="TableOfContents">` `<nav id="TableOfContents" aria-labelledby="toc-label">` | safeHTML }}
+    </aside>
+    {{- end }}
+
+  </div>
+
+  {{ partial "series-nav.html" . }}
+
+  {{- if or .PrevInSection .NextInSection }}
+  <footer class="article-footer" data-pagefind-ignore>
+    <nav class="post-nav" aria-label="{{ i18n "postNav" }}">
+      {{- with .PrevInSection }}
+      <a href="{{ .RelPermalink }}" class="post-nav-link post-nav-prev">
+        <span class="post-nav-label">← {{ i18n "pagPrev" }}</span>
+        <span class="post-nav-title">{{ .Title }}</span>
+      </a>
+      {{- end }}
+      {{- with .NextInSection }}
+      <a href="{{ .RelPermalink }}" class="post-nav-link post-nav-next">
+        <span class="post-nav-label">{{ i18n "pagNext" }} →</span>
+        <span class="post-nav-title">{{ .Title }}</span>
+      </a>
+      {{- end }}
+    </nav>
+  </footer>
+  {{- end }}
+
+</div>

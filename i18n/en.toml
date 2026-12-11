@@ -1,0 +1,96 @@
+# UI strings — English, the only language the theme ships. A site in another language
+# (or a regional English such as en-gb) copies this file to its own i18n/<lang>.toml and
+# translates it: Hugo never falls back to English, so without one every label is empty
+# and the build warns (head.html). README → Languages.
+subscribe   = "Subscribe"
+menu        = "Menu"
+minRead     = "min read"
+pinned      = "Pinned"
+readEssay   = "Read essay →"
+fullArchive = "Full archive →"
+allTopics   = "All topics →"
+viewAll     = "View all essays"
+essays      = "Essays"
+topics      = "Topics"
+allWriting  = "All writing"
+all         = "All"
+# Pluralised count — i18n "essayCount" N → "1 essay" / "N essays". An inline
+# table, so keys can be added anywhere in this file (a [table] would capture them).
+essayCount  = { one = "{{ .Count }} essay", other = "{{ .Count }} essays" }
+# The name of a markdown table's scroll box (render-table.html): i18n "tableNumber" N → "Table N",
+# N its place on the page.
+tableNumber = { other = "Table {{ .Count }}" }
+# Callout labels (_partials/callout.html: the callout shortcode and the blockquote alerts) — the
+# visible name of each type. Any other word an alert names is shown as written.
+calloutInfo      = "Info"
+calloutTip       = "Tip"
+calloutWarning   = "Warning"
+calloutDanger    = "Danger"
+calloutNote      = "Note"
+calloutImportant = "Important"
+calloutCaution   = "Caution"
+# The copy button on a code block (_partials/code-copy.html): its name, then what a screen reader hears.
+copyCode    = "Copy code"
+codeCopied  = "Copied"
+copyFailed  = "Couldn't copy"
+readArrow   = "Read →"
+taggedWith  = "Tagged"
+allEssays   = "← All essays"
+pagPrev     = "Previous"
+pagNext     = "Next"
+pagInfo     = "Page"
+pagination  = "Pagination"
+# A paginated list's pages 2 and on say which they are in their title (head.html): i18n "pageNumber" N →
+# "Page N", set after the list's title ("Essays · Page 2").
+pageNumber  = "Page {{ .Count }}"
+who         = "Who"
+offClock    = "Off the clock"
+findMe      = "Find me"
+email       = "Email"
+website     = "Website"
+
+# Topics
+browseByTopic = "Browse by topic"
+topic         = "Topic"
+allTopicsBack = "← All topics"
+
+# Essay single
+home          = "Home"
+breadcrumb    = "Breadcrumb"
+onThisPage    = "On this page"
+postNav       = "More essays"
+listen        = "Listen"
+minShort      = "min"
+audioPlayer   = "Audio player"
+# The play button's name follows its state (audio-player.js reads both from its data- attributes).
+play          = "Play"
+pause         = "Pause"
+# The speed button's visible text is the speed ("1×"); this is read after it, for a screen reader.
+playbackSpeed = "Playback speed"
+seek          = "Seek"
+downloadAudio = "Download audio"
+# Shown in place of the track when the audio fails to load (a status line, so it is announced).
+audioError    = "Couldn't load the audio"
+
+# Generic page + Now
+lastUpdated = "Last updated"
+nowEyebrow  = "Right now"
+nowUpdated  = "Updated"
+
+# Series + authors + search
+seriesLabel   = "Series"
+browseBySeries = "Browse by series"
+browseByTag    = "Browse by tag"
+inThisSeries  = "In this series"
+byLine        = "By"
+authorEyebrow = "Author"
+authorsEyebrow = "Contributors"
+searchEyebrow = "Search"
+searchNoscript = "Search needs JavaScript enabled."
+
+# 404
+notFoundTitle = "Page not found"
+notFoundDesc  = "The page you're looking for doesn't exist or has been moved. It happens — even to resilient systems."
+goHome        = "Go home →"
+browseEssays  = "Browse essays"
+orTryATopic   = "Or try a topic"

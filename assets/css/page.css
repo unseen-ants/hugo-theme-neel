@@ -1,0 +1,65 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — generic page (.page-generic) + Now (.now-*) layouts.
+
+   Two calm, text-forward single layouts with NO essay chrome:
+   · Generic page  — About / Contact / colophon (layouts/single.html)
+   · Now           — nownownow status blocks   (layouts/now/single.html)
+   Both reuse .prose (single.css) for the body, so prose typography matches
+   essays. Loaded after single.css; colour-agnostic (tokens only → follows
+   whichever skin the resolver assigns).
+   ════════════════════════════════════════════════════════════════ */
+
+/* Both pages sit in the .doc column (base.css); their titles are <h1>s, so
+   base.css sets the italic display face and these only size them. */
+
+/* ── Generic page ───────────────────────────────────────────────────────── */
+.page-head { margin-bottom: 36px; }
+.page-title { font-size: 48px; line-height: 1.08; }
+.page-standfirst { margin: 18px 0 0; max-width: 40ch; }
+.page-updated {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-md);
+  color: var(--text-3);
+}
+.page-updated time { color: var(--text-2); }
+
+/* ── Now page ───────────────────────────────────────────────────────────── */
+.now-head {
+  margin-bottom: 40px;
+  padding-bottom: 32px;
+  border-bottom: 1px dashed var(--border-md);
+}
+.now-title { font-size: 52px; line-height: 1.06; }
+.now-standfirst { margin: 18px 0 0; max-width: 42ch; }
+
+/* Prominent last-updated stamp — the defining element of a Now page. */
+.now-stamp {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-subtle);
+}
+.now-stamp-label {
+  font: var(--text-label);
+  font-family: var(--font-mono);
+  letter-spacing: var(--label-spacing);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.now-stamp-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: var(--label-spacing-sm);
+  color: var(--text-1);
+}
+
+/* ── Responsive — gutters follow --page-x (24 → 16); ease the display sizes ─ */
+@media (max-width: 600px) {
+  .page-title { font-size: 38px; }
+  .now-title { font-size: 40px; }
+}

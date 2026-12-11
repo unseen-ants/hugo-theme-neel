@@ -1,0 +1,10 @@
+{{- /* Homepage — two-column hero + masthead, "Essays" open list, topics.
+       The masthead renders twice (desktop inside the hero, mobile after
+       topics) via CSS block-order — no JS node-move. */ -}}
+{{ define "main" }}
+  {{ partial "home/hero.html" . }}
+  {{ partial "home/essay-list.html" . }}
+  {{ partial "home/topics-block.html" . }}
+  {{ partial "home/masthead.html" (dict "class" "mobile-only") }}
+  {{ partial "home/rationale.html" . }}
+{{ end }}

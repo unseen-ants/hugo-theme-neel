@@ -1,0 +1,16 @@
+Bundled fonts — SIL Open Font License, Version 1.1
+==================================================
+
+The woff2 files in this directory (latin subsets) are redistributed under the
+SIL Open Font License 1.1 (https://scripts.sil.org/OFL):
+
+  Fraunces        © The Fraunces Project Authors
+                  https://github.com/undercasetype/Fraunces
+  Inter Tight     © The Inter Project Authors
+                  https://github.com/rsms/inter
+  JetBrains Mono  © The JetBrains Mono Project Authors
+                  https://github.com/JetBrains/JetBrainsMono
+
+Each font's full OFL terms and copyright notice are available at the upstream
+projects above. Under the OFL these fonts may be bundled and redistributed with
+this theme; they may not be sold on their own.

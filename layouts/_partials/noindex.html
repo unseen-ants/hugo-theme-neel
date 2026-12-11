@@ -1,0 +1,9 @@
+{{- /* noindex.html — whether a page (the context) is turned away from search engines: its own
+       site's `params.noindex`, its own `noindex` (or one a `cascade` gave it), or the 404, which
+       is never indexed. head.html writes the robots tag from it and sitemap.xml leaves the page
+       out by it, so the two cannot disagree. The site is the page's (`.Site`), never the one being
+       rendered (`site`): sitemap.xml asks about a page's translations too, and each language has
+       params of its own (`[languages.fr.params] noindex = true`). */ -}}
+{{- $off := false -}}
+{{- if or .Site.Params.noindex .Params.noindex (eq .Kind "404") }}{{ $off = true }}{{ end -}}
+{{- return $off -}}

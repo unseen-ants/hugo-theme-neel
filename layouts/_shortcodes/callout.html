@@ -1,0 +1,51 @@
+{{- /* callout — a boxed aside in one of five status hues:
+
+         {{< callout type="warning" title="Before you apply" >}}
+         Run `terraform plan` first. **Markdown** works here.
+         {{< /callout >}}
+
+       or positionally, {{< callout warning "Before you apply" >}}.
+
+       type   info (the default), tip, warning, danger or note — or important / caution, the
+              aliases Hugo's blockquote alerts bring (→ note, → danger)
+       title  optional, one line of inline markdown
+
+       The same callout as the alert `> [!WARNING] Before you apply` (render-blockquote.html):
+       both render _partials/callout.html. Use the {{< >}} notation. The content is rendered
+       here, as markdown, through the page's own markup config — {{% %}} would hand Goldmark
+       raw HTML, which it drops unless the site sets `unsafe`. Rendered here, it's a document
+       of its own: its footnotes are numbered apart from the page's, and it can't reference
+       the page's (each a warning), its headings' anchors and its tables' names ("Table 1")
+       restart, its headings
+       stay out of the table of contents, a shortcode nested in it loses its HTML, and an
+       escaped one is read as real. An alert is part of the page and has none of that — write
+       those as alerts. */ -}}
+{{- $type := .Get "type" -}}
+{{- $titleArg := .Get "title" -}}
+{{- if not .IsNamedParams }}{{ $type = .Get 0 }}{{ $titleArg = .Get 1 }}{{ end -}}
+{{- $title := "" -}}
+{{- with $titleArg -}}
+  {{- /* One line of inline markdown, rendered as an alert's title is. Only a title that would
+         open a block — a "2024." or "1)" list, "- ", "> ", "# ", a rule, a fence, a link
+         definition — gets a zero-width space in front (not whitespace to markdown, so no block
+         opens) and loses it again: in front of anything else it would also stop emphasis,
+         smart quotes and autolinks that open the title. (\x60 is a backtick.) */ -}}
+  {{- $t := trim (printf "%v" .) " \t" -}}
+  {{- if findRE `^(?:[-+*](?:\s|$)|>|#{1,6}(?:\s|$)|\d{1,9}[.)](?:\s|$)|[-*_](?:\s*[-*_]){2,}\s*$|\x60{3}|~{3}|\[[^\]]+\]:)` $t 1 -}}
+    {{- $t = printf "\u200b%s" $t -}}
+  {{- end -}}
+  {{- $title = strings.TrimPrefix "\u200b" ($.Page.RenderString $t) | safeHTML -}}
+{{- end -}}
+{{- $content := "" -}}
+{{- with strings.TrimSpace .InnerDeindent -}}
+  {{- $content = $.Page.RenderString (dict "display" "block") . -}}
+  {{- /* its footnotes are numbered apart from the page's (their links collide), and the page's
+         can't be referenced from in here (a literal "[^1]" — outside code — and the page drops
+         that note's text): both are warnings */ -}}
+  {{- if strings.Contains $content `class="footnotes"` -}}
+    {{- warnf "%s: a footnote inside the callout shortcode is numbered apart from the page's, so their links collide — write this callout as an alert, `> [!TYPE]`, instead" $.Position -}}
+  {{- else if findRE `\[\^[^\]\s]+\]` (replaceRE `(?s)<code[^>]*>.*?</code>` "" $content) 1 -}}
+    {{- warnf "%s: a footnote reference inside the callout shortcode can't reach the page's footnotes — write this callout as an alert, `> [!TYPE]`, instead" $.Position -}}
+  {{- end -}}
+{{- end -}}
+{{- partial "callout.html" (dict "type" ($type | default "info") "title" $title "content" $content "position" .Position) -}}

@@ -1,0 +1,44 @@
+{{- /* nav.html — editorial bar + mobile dropdown, both built from one list.
+       Active = the current page is the entry's URL or sits under it. Matched by
+       URL rather than Hugo's IsMenuCurrent/HasMenuCurrent, which only recognise
+       `pageRef` entries: a site whose menu uses `url` would lose its active state.
+       A `pageRef` entry links to its page's own URL (right under a baseURL subpath
+       and a language prefix); a `url` entry goes through relLangURL as written.
+       Subscribe points at the home page's RSS output, and hides if a site turns
+       RSS off. */ -}}
+{{- $brand := site.Params.brand | default site.Title -}}
+{{- $cur := .RelPermalink -}}
+{{- $home := site.Home.RelPermalink -}}
+{{- $links := slice -}}
+{{- range site.Menus.main -}}
+  {{- $u := .URL | relLangURL -}}
+  {{- with .Page }}{{ $u = .RelPermalink }}{{ end -}}
+  {{- $links = $links | append (dict "name" .Name "url" $u "active" (or (eq $cur $u) (and (ne $u $home) (hasPrefix $cur $u)))) -}}
+{{- end -}}
+{{- $rss := site.Home.OutputFormats.Get "rss" -}}
+<header class="site-header">
+  <nav class="nav-editorial-bar">
+    <a href="{{ $home }}" class="nav-editorial-brand">{{ $brand }}</a>
+    <div class="nav-editorial-right">
+      <ul class="nav-editorial-links">
+        {{- range $links }}
+        <li><a href="{{ .url }}"{{ if .active }} class="active"{{ end }}>{{ .name }}</a></li>
+        {{- end }}
+      </ul>
+      {{- with $rss }}
+      <a href="{{ .RelPermalink }}" class="nav-editorial-cta">{{ i18n "subscribe" }}</a>
+      {{- end }}
+    </div>
+    <button class="nav-burger" type="button" aria-label="{{ i18n "menu" }}" aria-expanded="false" aria-controls="nav-mobile-menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+  <div class="nav-mobile-menu" id="nav-mobile-menu">
+    {{- range $links }}
+    <a href="{{ .url }}"{{ if .active }} class="active"{{ end }}>{{ .name }}</a>
+    {{- end }}
+    {{- with $rss }}
+    <a href="{{ .RelPermalink }}" class="cta">{{ i18n "subscribe" }}</a>
+    {{- end }}
+  </div>
+</header>

@@ -1,0 +1,50 @@
+{{- /* callout.html — one callout, for both ways an author writes one: the callout
+       shortcode (_shortcodes/callout.html) and Hugo's blockquote alerts, `> [!WARNING]`
+       (_markup/render-blockquote.html). Receives
+         (dict "type" <the word the author wrote> "title" <inline HTML or ""> "content" <block HTML>
+               "attrs" <an alert's markdown attributes: its id and class are kept>
+               "position" <the shortcode's .Position — set, an unknown type is a warning>)
+
+       Five semantic hues (status, not brand), per skin in skins.css: info blue,
+       tip green, warning amber, danger red, note purple. GitHub's other two alert words are
+       aliases: important → note, caution → danger (their GitHub colours too). Any other word
+       — an Obsidian `[!quote]`, say — is a neutral callout in the skin's own tint, labelled
+       with the word as written; from the shortcode it's also a warning, as a typo is likelier.
+       Each known word's label is its own i18n key, looked up by name (not built with `title`,
+       which follows the site's titleCaseStyle); an unknown word is shown as written.
+
+       The label always names the type in text, so the colour and the icon are never the only
+       signal; a title, when given, follows it — a space apart, so plain text (a summary, a
+       meta description, the search index) reads "Warning Before you apply", not
+       "WarningBefore". role="note", not the prior art's role="alert": a static aside isn't a
+       live interruption. Not an <aside>: inside <main> each one would be a complementary
+       landmark. The icons are decorative (aria-hidden) and carry their own size, for a feed
+       reader that shows them without the theme's CSS. */ -}}
+{{- $types := dict
+      "info"      (dict "hue" "info"    "key" "calloutInfo")
+      "tip"       (dict "hue" "tip"     "key" "calloutTip")
+      "warning"   (dict "hue" "warning" "key" "calloutWarning")
+      "danger"    (dict "hue" "danger"  "key" "calloutDanger")
+      "note"      (dict "hue" "note"    "key" "calloutNote")
+      "important" (dict "hue" "note"    "key" "calloutImportant")
+      "caution"   (dict "hue" "danger"  "key" "calloutCaution") -}}
+{{- $word := lower (printf "%v" .type) -}}
+{{- $hue := "neutral" -}}
+{{- $label := $word -}}
+{{- with index $types $word -}}
+  {{- $hue = .hue -}}
+  {{- with i18n .key }}{{ $label = . }}{{ end -}}
+{{- else -}}
+  {{- with $.position }}{{ warnf "%s: callout type %q is none of info, tip, warning, danger, note (or important, caution) — shown as a neutral callout" . $word }}{{ end -}}
+{{- end -}}
+{{- $id := "" -}}
+{{- $class := "" -}}
+{{- with .attrs }}{{ with .id }}{{ $id = . }}{{ end }}{{ with .class }}{{ $class = printf " %v" . }}{{ end }}{{ end -}}
+<div{{ with $id }} id="{{ . }}"{{ end }} class="callout callout-{{ $hue }}{{ $class }}" role="note">
+<div class="callout-head"><span class="callout-label">{{ partial (printf "icons/callout-%s.svg" $hue) . }}{{ $label }}</span>{{ with .title }} <span class="callout-title">{{ . }}</span>{{ end }}</div>
+{{- with .content }}
+<div class="callout-body">
+{{ . }}
+</div>
+{{- end }}
+</div>

@@ -1,0 +1,51 @@
+{{- /* Topics index (/topics/, from content/topics/_index.md) — a card per topic
+       (topics.html: the tags essays list first, in topic order), the first one the
+       dark-grain featured card. Each card shows the topic's essay count and the
+       sub-groups that formed under it: the other tags on its essays that aren't
+       topics themselves, most-used first, each linking to its tag page with that
+       page's count (term-essays.html — essays only, like the pages they link to).
+       Nothing to curate — a new sub-group appears as soon as an essay under the
+       topic uses a new tag. */ -}}
+{{ define "main" }}
+{{- $topics := partialCached "topics.html" . site.Language.Lang -}}
+{{- $topicURLs := slice -}}
+{{- range $topics.items }}{{ $topicURLs = $topicURLs | append .url }}{{ end -}}
+<div class="terms-wrap">
+
+  <div class="terms-eyebrow">{{ i18n "browseByTopic" }}</div>
+  <h1 class="terms-h1">{{ .Title }}</h1>
+  {{- with .Description }}<p class="terms-desc">{{ . }}</p>{{ end -}}
+  <hr class="terms-divider">
+
+  <div class="topic-grid">
+    {{- range $i, $t := $topics.items }}
+    {{- $subs := slice -}}
+    {{- $seen := $topicURLs -}}
+    {{- $own := partial "term-essays.html" $t.page -}}
+    {{- range $own -}}
+      {{- range .GetTerms "tags" -}}
+        {{- if not (in $seen .RelPermalink) -}}
+          {{- $seen = $seen | append .RelPermalink -}}
+          {{- $n := len (partial "term-essays.html" .) -}}
+          {{- $subs = $subs | append (dict "key" (printf "%07d %s" (sub 999999 $n) (lower .LinkTitle)) "page" . "n" $n) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
+    <div class="card topic-card{{ if eq $i 0 }} card-dark topic-card-dark{{ end }}">
+      <div class="topic-card-head">
+        <a href="{{ $t.url }}" class="topic-card-title">{{ $t.page.Title }}</a>
+        <span class="topic-card-count">{{ i18n "essayCount" (len $own) }}</span>
+      </div>
+      {{- with $subs }}
+      <div class="topic-subtags">
+        {{- range sort . "key" }}
+        <a href="{{ .page.RelPermalink }}" class="pill subtag">{{ .page.LinkTitle }} <span class="subtag-count">{{ .n }}</span></a>
+        {{- end }}
+      </div>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+
+</div>
+{{ end }}

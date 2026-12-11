@@ -1,0 +1,250 @@
+# Continuous integration for the Neel theme.
+#
+# test      Builds the exampleSite under --panicOnWarning and runs the Playwright suite on
+#           two Hugos: the oldest the theme supports ("floor": theme.toml's min_version,
+#           which must equal hugo.toml's module.hugoVersion.min) and the one the demo
+#           builds with ("demo": netlify.toml's HUGO_VERSION). A run that names a Hugo
+#           ("latest", or a release such as 0.162.1) tests only that one. The jobs stay
+#           "test (floor)" and "test (demo)", so they can be required checks.
+# security  Lints the workflows (actionlint, zizmor) and scans the repository, history
+#           included, for secrets (gitleaks).
+#
+# The suite runs with --fail-on-flaky-tests: playwright.config.js retries a failed test once
+# on CI so that a flake gets named, and a test that fails and then passes still fails the run.
+#
+# A Hugo or a tool is checked against a checksum before it runs, and only GitHub's own
+# actions are used, at their major version (.github/zizmor.yml says why that is allowed).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      hugo:
+        description: 'Test this Hugo only: "latest", or a release such as 0.162.1. Empty runs the floor and the demo.'
+        type: string
+        default: ''
+  # So that another workflow can run the same checks, with `hugo` set.
+  workflow_call:
+    inputs:
+      hugo:
+        description: 'Test this Hugo only: "latest", or a release such as 0.162.1. Empty runs the floor and the demo.'
+        type: string
+        default: ''
+    outputs:
+      hugo-version:
+        description: 'The Hugo release the test job ran, such as 0.168.0 (the one release, when `hugo` named one).'
+        value: ${{ jobs.test.outputs.version }}
+
+permissions: {}
+
+# A newer push to a pull request makes the older run pointless, so a pull request's runs
+# share a group, and each cancels the one before. Every other run is alone in its group (the
+# run id is in the name): nothing on main is cancelled, or replaced while it waits, by a
+# newer commit, so each commit on main gets a complete run. The group is its own word, not
+# github.workflow: a workflow that calls this one has a group of its own to keep.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ inputs.hugo }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.hugo }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.hugo.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        hugo: ${{ fromJSON(inputs.hugo && format('["{0}"]', inputs.hugo) || '["floor", "demo"]') }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Pick the Hugo release
+        id: hugo
+        env:
+          CHOICE: ${{ matrix.hugo }}
+        run: |
+          set -euo pipefail
+
+          toml() { # toml <file> <key>...: a value from a TOML file
+            python3 - "$@" <<'PY'
+          import sys, tomllib
+          with open(sys.argv[1], "rb") as f:
+              value = tomllib.load(f)
+          for key in sys.argv[2:]:
+              value = value[key]
+          print(value)
+          PY
+          }
+
+          # A release has no leading zeros in any part: 0.158.0, not 0.0158.0.
+          n='(0|[1-9][0-9]*)'
+          choice_re="^(floor|demo|latest|$n\\.$n\\.$n)\$"
+          version_re="^$n\\.$n\\.$n\$"
+
+          if ! [[ $CHOICE =~ $choice_re ]]; then
+            printf '::error::Hugo %q is not floor, demo, latest or a release such as 0.162.1\n' "$CHOICE"
+            exit 1
+          fi
+
+          case $CHOICE in
+            floor)
+              version=$(toml theme.toml min_version)
+              module_min=$(toml hugo.toml module hugoVersion min)
+              if [ "$version" != "$module_min" ]; then
+                echo "::error::theme.toml says min_version $version but hugo.toml says module.hugoVersion.min $module_min; they must agree"
+                exit 1
+              fi
+              ;;
+            demo)
+              version=$(toml netlify.toml build environment HUGO_VERSION)
+              ;;
+            latest)
+              version=$(curl -fsSL --retry 3 --retry-all-errors \
+                https://proxy.golang.org/github.com/gohugoio/hugo/@latest | jq -r .Version)
+              version=${version#v}
+              ;;
+            *)
+              version=$CHOICE
+              ;;
+          esac
+
+          if ! [[ $version =~ $version_re ]]; then
+            printf '::error::%q (for %s) is not a Hugo release such as 0.168.0\n' "$version" "$CHOICE"
+            exit 1
+          fi
+
+          # The report of a failed run is named for the Hugo it ran on.
+          case $CHOICE in
+            floor | demo | latest) report="$CHOICE-$version" ;;
+            *) report=$version ;;
+          esac
+
+          echo "Hugo $version ($CHOICE)"
+          echo "Hugo $version ($CHOICE)" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "version=$version"
+            echo "report=playwright-report-$report"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install Hugo
+        env:
+          VERSION: ${{ steps.hugo.outputs.version }}
+        run: |
+          set -euo pipefail
+          dir=$RUNNER_TEMP/hugo-$VERSION
+          tarball=hugo_${VERSION}_linux-amd64.tar.gz
+          base=https://github.com/gohugoio/hugo/releases/download/v$VERSION
+          mkdir "$dir"
+          curl -fsSL --retry 3 --retry-all-errors -o "$dir/$tarball" "$base/$tarball"
+          curl -fsSL --retry 3 --retry-all-errors -o "$dir/checksums.txt" "$base/hugo_${VERSION}_checksums.txt"
+          (cd "$dir" && awk -v name="$tarball" '$2 == name' checksums.txt | sha256sum --check --strict -)
+          tar -xzf "$dir/$tarball" -C "$dir" hugo
+          echo "$dir" >> "$GITHUB_PATH"
+          echo "HUGO_BIN=$dir/hugo" >> "$GITHUB_ENV"
+          "$dir/hugo" version
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the test dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build the exampleSite
+        working-directory: exampleSite
+        run: hugo --panicOnWarning --destination "$RUNNER_TEMP/exampleSite-public"
+
+      - name: Run the suite
+        run: npx playwright test --fail-on-flaky-tests --workers=2
+
+      - name: Keep the report
+        if: failure() && steps.hugo.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.hugo.outputs.report }}
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  security:
+    name: security
+    # Tools and workflows do not depend on a Hugo, so a run that names one skips this.
+    if: ${{ !inputs.hugo }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # Pinned releases. To move one, take its new version and the sha256 of the archive
+      # from the release's checksums file (zizmor: of the wheel, from its PyPI page).
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 # actionlint_1.7.12_linux_amd64.tar.gz
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb # gitleaks_8.30.1_linux_x64.tar.gz
+      ZIZMOR_VERSION: 1.31.1
+      ZIZMOR_SHA256: 58e878eb2dbd2c6183c105e1ac28c14f7dd1eca44a783f1fe2a69647d012c410 # zizmor-1.31.1-py3-none-manylinux_2_28_x86_64.whl
+    steps:
+      - name: Check out, with the whole history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          archive=actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/$archive"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          mkdir "$RUNNER_TEMP/actionlint"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
+
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          archive=gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          mkdir "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+
+      # pip refuses a wheel whose hash is not the one named here, and any dependency
+      # without a hash (zizmor has none).
+      - name: Install zizmor
+        run: |
+          set -euo pipefail
+          echo "zizmor==$ZIZMOR_VERSION --hash=sha256:$ZIZMOR_SHA256" > "$RUNNER_TEMP/zizmor-requirements.txt"
+          python3 -m pip install --require-hashes --only-binary=:all: --disable-pip-version-check \
+            --target "$RUNNER_TEMP/zizmor" -r "$RUNNER_TEMP/zizmor-requirements.txt"
+          echo "$RUNNER_TEMP/zizmor/bin" >> "$GITHUB_PATH"
+
+      - name: actionlint
+        run: actionlint
+
+      # Offline: the checks that need the GitHub API (a ref that is not a real tag, a
+      # known-vulnerable action) matter for third-party actions, and these are GitHub's own.
+      - name: zizmor
+        run: zizmor --offline .github/workflows/
+
+      - name: gitleaks
+        # --ignore-gitleaks-allow: a "gitleaks:allow" comment must not wave a secret through.
+        run: gitleaks git --redact --no-banner --verbose --ignore-gitleaks-allow .

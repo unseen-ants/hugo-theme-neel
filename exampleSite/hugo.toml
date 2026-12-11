@@ -1,0 +1,86 @@
+baseURL = "https://example.org/"
+locale = "en-us"
+title = "Mira Castellan"
+theme = "neel"
+enableRobotsTXT = true
+# Where the essays live. Set it: left unset, Hugo picks whichever section has the
+# most pages, so a journal section that outgrew the essays would take over the
+# homepage and the essay layout.
+mainSections = ["posts"]
+
+# A plausible writer persona — demo data only. Replace with your own.
+[params]
+  brand = "Mira Castellan"
+  author = "Mira Castellan"
+  tagline = "Essays on systems, teams, and the quiet work"
+  description = "A writer's notebook on engineering, leadership, and the texture of everyday systems."
+  latestPostsDesktop = 5
+  featuredPostsCount = 1
+  favicon = "/favicon.svg"
+
+  [params.skin]
+    default = "neel"
+
+  [params.social]
+    email = "mira@example.org"
+    github = "https://github.com/unseen-ants/hugo-theme-neel"
+    linkedin = "https://www.linkedin.com/"
+
+  [params.masthead]
+    # portrait = "/img/portrait.jpg"   # omit to demo the monogram fallback
+    who = "A decade building the systems other teams rely on — now writing about what it taught me."
+    offClockText = "Not just work"
+    offClockURL = "/not-just-work/"
+
+  [params.analytics]
+    # goatcounter = "example"            # production builds only: a site code, or the full endpoint of
+    #                                    # your own install, "https://stats.example.com/count"
+
+# Google Analytics uses Hugo's own setting (production builds only):
+# [services.googleAnalytics]
+#   id = "G-XXXXXXX"
+
+# pageRef, not url: Hugo resolves each entry to its page's own URL, which stays
+# right under a baseURL subpath (https://example.org/blog/) or a language prefix.
+[menu]
+  [[menu.main]]
+    name = "Essays"
+    pageRef = "/posts"
+    weight = 10
+  [[menu.main]]
+    name = "Topics"
+    pageRef = "/topics"
+    weight = 20
+  [[menu.main]]
+    name = "Search"
+    pageRef = "/search"
+    weight = 25
+  [[menu.main]]
+    name = "About"
+    pageRef = "/about"
+    weight = 30
+  [[menu.main]]
+    name = "Now"
+    pageRef = "/now"
+    weight = 40
+
+[taxonomies]
+  tag = "tags"          # an essay's first tag is its topic; /topics/ is only the index page
+  series = "series"     # groups an essay with its siblings (/series/<name>/)
+  author = "authors"    # multi-author bylines + /authors/<name>/ pages
+
+[outputs]
+  home = ["HTML", "RSS"]
+
+# "Not just work" wears the Taj palette — Hugo's cascade sets `skin` for the section
+# and everything under it; a page's own `skin:` front matter still wins.
+[[cascade]]
+  [cascade.params]
+    skin = "taj"
+  [cascade.target]
+    path = "{/not-just-work,/not-just-work/**}"
+
+# Take the theme's markup defaults (figures from standalone images, class-based
+# code highlighting) — exactly what the README asks a consuming site to add.
+[markup]
+  _merge = "deep"

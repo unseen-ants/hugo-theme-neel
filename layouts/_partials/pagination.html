@@ -1,0 +1,18 @@
+{{- /* pagination.html — "← Previous · Page N / M · Next →" for a paginator (the
+       context); nothing for a single page. Disabled ends stay as spans so the
+       row keeps its shape. */ -}}
+{{- if gt .TotalPages 1 }}
+<nav class="pagination" aria-label="{{ i18n "pagination" }}">
+  {{- if .HasPrev }}
+  <a href="{{ .Prev.URL }}" class="pag-link">← {{ i18n "pagPrev" }}</a>
+  {{- else }}
+  <span class="pag-link pag-disabled" aria-disabled="true">← {{ i18n "pagPrev" }}</span>
+  {{- end }}
+  <span class="pag-info">{{ i18n "pagInfo" }} {{ .PageNumber }} / {{ .TotalPages }}</span>
+  {{- if .HasNext }}
+  <a href="{{ .Next.URL }}" class="pag-link">{{ i18n "pagNext" }} →</a>
+  {{- else }}
+  <span class="pag-link pag-disabled" aria-disabled="true">{{ i18n "pagNext" }} →</span>
+  {{- end }}
+</nav>
+{{- end }}

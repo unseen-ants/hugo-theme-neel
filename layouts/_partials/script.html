@@ -1,0 +1,11 @@
+{{- /* script.html — a deferred <script> for one assets/ file (the context, e.g.
+       "js/nav.js"): minified, fingerprinted and SRI-pinned in production, raw in
+       dev. A missing file is a build error, not a silently absent script. */ -}}
+{{- $js := resources.Get . -}}
+{{- if not $js }}{{ errorf "script.html: assets/%s not found" . }}{{ end -}}
+{{- if hugo.IsProduction -}}
+  {{- $js = $js | resources.Minify | resources.Fingerprint "sha512" -}}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" crossorigin="anonymous" defer></script>
+{{- else -}}
+  <script src="{{ $js.RelPermalink }}" defer></script>
+{{- end -}}

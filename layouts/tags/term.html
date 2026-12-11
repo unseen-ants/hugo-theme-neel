@@ -1,0 +1,41 @@
+{{- /* Tag page (/tags/<tag>/) — the archive filtered to one tag: its pages in the
+       shared timeline, paginated, beside the archive's TOPICS sidebar. A topic
+       (topics.html: a tag some essay lists first) needs no page of its own — this
+       is it, marked in the sidebar, with "Topic" as its eyebrow; any other tag
+       says "Tagged". It lists the tag's essays (term-essays.html), like the
+       archive. The tag's content/tags/<tag>/_index.md, if any, gives the title
+       and the text under it — and must set `title`: Hugo leaves the name blank
+       everywhere (heading, pills, sidebar, card) without one, so that's a build
+       warning. Series and custom taxonomies keep the plain term.html.
+
+       Source order is the reading and focus order at every width: the page head
+       (eyebrow, title, description), then the TOPICS sidebar, then the timeline,
+       its pager and the back-link. On desktop the sidebar sits in its own column
+       beside both (list.css's grid areas); ≤960px it is a wrap row between them. */ -}}
+{{- /* run by baseof before the head, over the collection "main" paginates (paginate.html) */ -}}
+{{ define "paginate" }}{{ partial "paginate.html" (dict "page" . "pages" (partial "term-essays.html" .)) }}{{ end }}
+{{ define "main" }}
+{{- if not .Title }}{{ warnf "%s: give this tag page a `title` — without one Hugo leaves the tag's name blank on every page" .File.Path }}{{ end -}}
+{{- $paginator := .Paginate (partial "term-essays.html" .) -}}
+{{- $topics := partialCached "topics.html" . site.Language.Lang -}}
+{{- $isTopic := false -}}
+{{- range $topics.items }}{{ if .page.Eq $ }}{{ $isTopic = true }}{{ end }}{{ end -}}
+<div class="list-wrap">
+
+  <header class="list-head">
+    <div class="list-eyebrow">{{ cond $isTopic (i18n "topic") (i18n "taggedWith") }}</div>
+    <h1 class="list-h1">{{ .Title }}</h1>
+    {{- with .Content }}<div class="list-desc">{{ . }}</div>{{ end }}
+  </header>
+
+  {{ partial "topic-sidebar.html" (dict "page" . "pageNumber" $paginator.PageNumber) }}
+
+  <div class="main-col">
+    {{ partial "timeline.html" $paginator.Pages }}
+    {{ partial "pagination.html" $paginator }}
+
+    {{- with $topics.url }}<a href="{{ . }}" class="term-back">{{ i18n "allTopicsBack" }}</a>{{ end }}
+  </div>
+
+</div>
+{{ end }}

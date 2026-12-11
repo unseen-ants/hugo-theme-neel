@@ -1,0 +1,34 @@
+{{- /* Authors index (/authors/) — a card per contributor (avatar-or-monogram +
+       name + role + the essays their page lists, term-essays.html), alphabetical;
+       an author with no essays is left out, like an unused tag. Overrides the
+       generic taxonomy.html for the authors taxonomy; single authors render via
+       authors/term.html. */ -}}
+{{ define "main" }}
+<div class="term-wrap">
+
+  <div class="term-eyebrow">{{ i18n "authorsEyebrow" }}</div>
+  <h1 class="term-h1">{{ .Title }}</h1>
+  {{- with .Content }}<div class="term-desc">{{ . }}</div>{{ end }}
+
+  <div class="author-index">
+    {{- range .Data.Terms.Alphabetical }}
+      {{- $n := len (partial "term-essays.html" .Page) -}}
+      {{- if $n }}
+      {{- $ap := .Page -}}
+      {{- $name := partial "author-name.html" $ap -}}
+      <a href="{{ $ap.RelPermalink }}" class="author-card">
+        {{- partial "avatar.html" (dict "name" $name "src" $ap.Params.avatar "class" "author-card-avatar" "size" 44 "alt" "") }}
+        <span class="author-card-body">
+          <span class="author-card-name">{{ $name }}</span>
+          {{- with $ap.Params.role }}<span class="author-card-role">{{ . }}</span>{{ end }}
+          <span class="author-card-count">{{ i18n "essayCount" $n }}</span>
+        </span>
+      </a>
+      {{- end }}
+    {{- end }}
+  </div>
+
+  <a href="{{ (partialCached "essays.html" . site.Language.Lang).url }}" class="term-back">{{ i18n "allEssays" }}</a>
+
+</div>
+{{ end }}

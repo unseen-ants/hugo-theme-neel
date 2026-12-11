@@ -1,0 +1,13 @@
+# zizmor's settings for the workflows in this repository.
+#
+# Its blanket policy is that an action is pinned to a commit hash, which is the right rule for
+# an action from anyone else: a tag can be moved. The exception is GitHub's own actions
+# (actions/checkout, actions/setup-node, actions/upload-artifact, actions/download-artifact,
+# actions/upload-pages-artifact, actions/deploy-pages), which the workflows pin to a major
+# version, so that they keep getting their fixes. Any action from anywhere else still has to
+# be pinned to a hash.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        actions/*: ref-pin

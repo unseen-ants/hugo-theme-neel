@@ -1,0 +1,25 @@
+{{- /* Search page — client-side full-text search via Pagefind. Routed by
+       `type: search` (like Now: type dir + kind single → layouts/search/single.html).
+
+       Pagefind indexes the built HTML in a POST-BUILD step (`pagefind --site public`)
+       that Hugo can't run itself, writing its index + self-hosted UI assets to
+       /pagefind/ (no CDN); the site's build script runs it
+       (see README). search.js (loaded only here, by the "scripts" block) probes the index
+       then injects the self-hosted UI script + stylesheet, so a preview without an
+       index degrades to just the heading rather than erroring. Skin-independent.
+       mainAttrs swaps baseof's data-pagefind-body for Pagefind's own opt-out, so the
+       search page never indexes its own UI. (An empty define can't do it: Go
+       templates ignore a whitespace-only definition and keep the block default.) */ -}}
+{{- define "mainAttrs" }} data-pagefind-ignore="all"{{ end -}}
+{{ define "scripts" }}{{ partial "script.html" "js/search.js" }}{{ end }}
+{{ define "main" }}
+<div class="doc search-page">
+  <header class="search-head">
+    <div class="eyebrow search-eyebrow">{{ i18n "searchEyebrow" }}</div>
+    <h1 class="search-title">{{ .Title }}</h1>
+    {{- with .Params.standfirst }}<p class="standfirst search-standfirst">{{ . }}</p>{{ end }}
+  </header>
+  <div id="search" class="search-ui" data-pagefind-ignore data-pagefind-base="{{ "pagefind/" | relURL }}"></div>
+  <noscript><p class="search-noscript">{{ i18n "searchNoscript" }}</p></noscript>
+</div>
+{{ end }}

@@ -1,0 +1,25 @@
+{{- /* Self-hosted @font-face — processed via resources.ExecuteAsTemplate in
+       _partials/css.html so each woff2 resolves to a fingerprinted path.
+       A face whose file is missing is a build error, not a silent fallback. */ -}}
+{{- $faces := slice
+  (dict "family" "Fraunces"       "style" "normal" "weight" "400" "file" "fonts/fraunces-400.woff2")
+  (dict "family" "Fraunces"       "style" "italic" "weight" "400" "file" "fonts/fraunces-italic-400.woff2")
+  (dict "family" "Inter Tight"    "style" "normal" "weight" "400" "file" "fonts/inter-tight-400.woff2")
+  (dict "family" "Inter Tight"    "style" "normal" "weight" "500" "file" "fonts/inter-tight-500.woff2")
+  (dict "family" "Inter Tight"    "style" "normal" "weight" "600" "file" "fonts/inter-tight-600.woff2")
+  (dict "family" "JetBrains Mono" "style" "normal" "weight" "400" "file" "fonts/jetbrains-mono-400.woff2")
+  (dict "family" "JetBrains Mono" "style" "normal" "weight" "500" "file" "fonts/jetbrains-mono-500.woff2")
+-}}
+{{- range $f := $faces }}
+{{- $font := resources.Get $f.file }}
+{{- if not $font }}{{ errorf "fonts.css: assets/%s not found" $f.file }}{{ end }}
+{{- with $font }}
+@font-face {
+  font-family: '{{ $f.family }}';
+  font-style: {{ $f.style }};
+  font-weight: {{ $f.weight }};
+  font-display: swap;
+  src: url({{ .RelPermalink }}) format('woff2');
+}
+{{- end }}
+{{- end }}

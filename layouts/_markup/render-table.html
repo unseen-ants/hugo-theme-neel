@@ -1,0 +1,59 @@
+{{- /* render-table.html — Hugo 0.151's OWN embedded table render hook
+       (tpl/tplimpl/embedded/templates/_markup/render-table.html), copied verbatim
+       and wrapped in <div class="table-wrap">. Hugo renders every markdown table
+       through that hook, so putting one in a scroll box means carrying the whole
+       template: a table wider than a phone scrolls inside .table-wrap
+       (single.css) instead of widening the page. The markup inside the wrapper is
+       Hugo's, unchanged: byte for byte what a theme-less build writes on Hugo 0.158
+       to 0.161. From 0.162 Hugo's own hook indents with tabs, so there the markup
+       differs from a theme-less build's in whitespace alone, and the page renders
+       the same. fixture-sites.spec.js compares the two with whitespace flattened,
+       so a Hugo upgrade that changes the hook's tags or attributes shows up there.
+       Table styling itself is single.css's.
+
+       The wrapper is a named region in the tab order. A plain-text table holds
+       nothing focusable, and Safari doesn't make a scroll container focusable
+       (WebKit bug 277290), so without tabindex a keyboard-only reader could never
+       reach the columns scrolled out of view (WCAG 2.1.1). It's named by its
+       place on the page ("Table 1", "Table 2" — .Ordinal counts from 0) so each
+       region tells itself apart. A table narrow enough not to scroll still takes
+       a tab stop: knowing which ones scroll would need a script on every page. */ -}}
+<div class="table-wrap" role="region" aria-label="{{ i18n "tableNumber" (add .Ordinal 1) }}" tabindex="0">
+<table
+  {{- range $k, $v := .Attributes }}
+    {{- if $v }}
+      {{- printf " %s=%q" $k ($v | transform.HTMLEscape) | safeHTMLAttr }}
+    {{- end }}
+  {{- end }}>
+  <thead>
+    {{- range .THead }}
+      <tr>
+        {{- range . }}
+          <th
+            {{- with .Alignment }}
+              {{- printf " style=%q" (printf "text-align: %s" .) | safeHTMLAttr }}
+            {{- end -}}
+          >
+            {{- .Text -}}
+          </th>
+        {{- end }}
+      </tr>
+    {{- end }}
+  </thead>
+  <tbody>
+    {{- range .TBody }}
+      <tr>
+        {{- range . }}
+          <td
+            {{- with .Alignment }}
+              {{- printf " style=%q" (printf "text-align: %s" .) | safeHTMLAttr }}
+            {{- end -}}
+          >
+            {{- .Text -}}
+          </td>
+        {{- end }}
+      </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>

@@ -1,0 +1,23 @@
+{{- /* essay-list-item.html (desktop) — receives (dict "page" P "featured" bool).
+       Featured: large italic title + all tags + excerpt + "Read essay →".
+       Standard: small italic title + first tag + "→". */ -}}
+{{- $p := .page -}}
+{{- $featured := .featured -}}
+<article class="elist-item{{ if $featured }} elist-item--featured{{ end }}">
+  <div class="elist-date">
+    <span class="elist-month">{{ $p.Date.Format "Jan 2" }}</span>
+    <span class="elist-year">{{ $p.Date.Format "2006" }}</span>
+  </div>
+  <div class="elist-body">
+    {{- if $featured }}<span class="elist-pinned-label">{{ partial "icons/pin.svg" . }}{{ i18n "pinned" }}</span>{{ end }}
+    {{- with $p.GetTerms "tags" }}
+    <div class="elist-tags">{{ range (cond $featured . (first 1 .)) }}<a href="{{ .RelPermalink }}" class="pill tag-pill">{{ .LinkTitle }}</a>{{ end }}</div>
+    {{- end }}
+    <a href="{{ $p.RelPermalink }}" class="{{ if $featured }}elist-title{{ else }}elist-title-sm{{ end }}">{{ $p.Title }}</a>
+    {{- if $featured }}{{ with $p.Summary }}<p class="elist-excerpt">{{ . | plainify }}</p>{{ end }}{{ end }}
+    <div class="elist-foot">
+      <span>{{ $p.ReadingTime }} {{ i18n "minRead" }}</span>
+      <a href="{{ $p.RelPermalink }}" class="elist-read">{{ if $featured }}{{ i18n "readEssay" }}{{ else }}→{{ end }}</a>
+    </div>
+  </div>
+</article>

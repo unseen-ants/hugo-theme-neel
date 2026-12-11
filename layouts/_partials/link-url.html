@@ -1,0 +1,10 @@
+{{- /* link-url.html — a link target from config or front matter (a hero CTA's
+       url, the masthead's offClockURL) as an href: the page at that path, by its
+       own URL (so a subpath baseURL or a language prefix is kept), else
+       site-url.html (a URL passes through; any other path resolves under the
+       baseURL). The lookup is always from the site root: a bare "about" would
+       otherwise search every section, and fail the build when two match. An
+       unset target links home, as relURL "" does. Returns a string. */ -}}
+{{- $url := partial "site-url.html" . -}}
+{{- with . }}{{ with site.GetPage (printf "/%s" (strings.TrimPrefix "/" (string .))) }}{{ $url = .RelPermalink }}{{ end }}{{ end -}}
+{{- return $url -}}

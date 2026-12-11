@@ -1,0 +1,14 @@
+{{- /* og-locale.html — a language code as Open Graph writes a locale, language_TERRITORY
+       ("en_US"), where a site writes it as BCP 47 ("en-us", "pt-BR", "en_gb"). Takes the code:
+       the language's `locale`, which Hugo reads from the language's key when none is set.
+       With a region (two letters or three digits) it is the language in lower case and the
+       region in capitals; a language on its own ("fr") stays as it is. A script between them
+       ("zh-Hant-TW") is left out: Open Graph has no place for it. */ -}}
+{{- $parts := split (replace . "_" "-") "-" -}}
+{{- $locale := index $parts 0 -}}
+{{- $region := "" -}}
+{{- range after 1 $parts -}}
+  {{- if and (not $region) (findRE `^([A-Za-z]{2}|[0-9]{3})$` . 1) }}{{ $region = . }}{{ end -}}
+{{- end -}}
+{{- if $region }}{{ $locale = printf "%s_%s" (lower $locale) (upper $region) }}{{ end -}}
+{{- return $locale -}}

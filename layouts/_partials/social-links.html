@@ -1,0 +1,12 @@
+{{- /* social-links.html — (dict "social" <map> "keys" <ordered slice>) → one link
+       per configured key: `email` as a mailto:, the rest as rel="me" profile links
+       opening in a new tab. Renders nothing when none are set, so callers can wrap
+       it in `with`. */ -}}
+{{- $labels := dict "email" (i18n "email") "github" "GitHub" "linkedin" "LinkedIn" "website" (i18n "website") -}}
+{{- $social := .social | default dict -}}
+{{- range $key := .keys -}}
+  {{- with index $social $key -}}
+    {{- if eq $key "email" }}<a href="mailto:{{ . }}">{{ index $labels $key }}</a>
+    {{- else }}<a href="{{ . }}" rel="me noopener" target="_blank">{{ index $labels $key }}</a>{{ end -}}
+  {{- end -}}
+{{- end -}}

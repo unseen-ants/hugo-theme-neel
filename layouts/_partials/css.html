@@ -1,0 +1,20 @@
+{{- /* css.html — concatenate the CSS layers into one bundle. Order matters (it's
+       the cascade): tokens → fonts → skins → base → chrome → page layers. A layer
+       that's missing is a build error, not a silently dropped stylesheet.
+       fonts.css is a template asset so its woff2 url()s resolve to hashed paths.
+       In dev (hugo server) we skip minify/fingerprint for faster rebuilds. */ -}}
+{{- $layers := slice "tokens" "fonts" "skins" "base" "chrome" "home" "list" "topics" "single" "page" "author" "search" "notfound" "notjustwork" "callout" "touch" -}}
+{{- $parts := slice -}}
+{{- range $layers -}}
+  {{- $css := resources.Get (printf "css/%s.css" .) -}}
+  {{- if not $css }}{{ errorf "css.html: assets/css/%s.css not found" . }}{{ end -}}
+  {{- if eq . "fonts" }}{{ $css = $css | resources.ExecuteAsTemplate "css/fonts.gen.css" $ }}{{ end -}}
+  {{- $parts = $parts | append $css -}}
+{{- end -}}
+{{- $bundle := $parts | resources.Concat "css/neel.css" -}}
+{{- if hugo.IsProduction -}}
+  {{- $bundle = $bundle | resources.Minify | resources.Fingerprint "sha512" -}}
+  <link rel="stylesheet" href="{{ $bundle.RelPermalink }}" integrity="{{ $bundle.Data.Integrity }}" crossorigin="anonymous">
+{{- else -}}
+  <link rel="stylesheet" href="{{ $bundle.RelPermalink }}">
+{{- end -}}

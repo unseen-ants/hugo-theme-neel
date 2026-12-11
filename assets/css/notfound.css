@@ -1,0 +1,89 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — 404. Skin-independent: every colour is a var(), so the
+   page reads correctly on both the Neel ground and the Taj skin.
+   ════════════════════════════════════════════════════════════════ */
+
+/* .error-main is applied to <main> via baseof's "mainClass" block. */
+.error-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--page-x);
+  min-height: 60vh;
+}
+
+.error-content { text-align: center; max-width: 480px; }
+
+/* The filled .hl-box (base.css) wraps the numerals — its ONLY use
+   anywhere in the theme. The wider padding is a 404-local override. */
+.error-code {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(80px, 14vw, 140px);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  color: var(--text-1);
+  margin: 0 0 var(--gap-lg);
+}
+.error-code .hl-box { padding: 0 14px; }
+
+/* Rendered as the page's <h1>, since an error page needs exactly one top-level
+   heading, but sized as a 26px heading (hence the class's name). letter-spacing
+   is therefore pinned here rather than inherited from base.css's element rule,
+   which differs between h1 (-0.025em) and h2 (-0.015em) — this keeps the type
+   the same whichever element the template uses. */
+.error-h2 {
+  font-size: 26px;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  margin: 0 0 var(--gap);
+}
+
+.error-desc {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-3);
+  margin: 0 0 var(--gap-xl);
+}
+
+.error-actions {
+  display: flex;
+  gap: var(--gap);
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.error-divider {
+  width: 40px;
+  height: 1px;
+  background: var(--border-md);
+  margin: var(--gap-xl) auto;
+}
+
+.error-suggest-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: var(--label-spacing);
+  text-transform: uppercase;
+  color: var(--text-4);
+  margin-bottom: var(--gap);
+}
+
+.error-suggest-links {
+  display: flex;
+  gap: var(--gap);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* a .pill, a couple of px off .topic-pill's size */
+.error-suggest-link { font-size: 11px; padding: 6px 14px; }
+a.error-suggest-link:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}

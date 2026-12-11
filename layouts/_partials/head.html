@@ -1,0 +1,205 @@
+{{- /* head.html — receives (dict "ctx" Page "themeColor" <the resolved skin's>).
+       SEO + Open Graph + Twitter + JSON-LD + self-hosted fonts + CSS bundle.
+       Fully generic: all identity comes from site/page params, none hardcoded. */ -}}
+{{- $ctx := .ctx -}}
+{{- /* The theme ships English strings only (i18n/en.toml), and Hugo falls back to the site's
+       default language for a missing one, never to English: on a site whose language has no
+       file of its own every label comes out empty (no Subscribe, "2 " for "2 min read", empty
+       aria-labels). "subscribe" stands for them all; with enableMissingTranslationPlaceholders
+       it comes back as "[i18n] subscribe" instead of empty. Hugo prints a warning once per
+       build however many pages ask, and the ID is what a site's ignoreLogs = ['neel-i18n']
+       silences (the bare ID, as Hugo's own hint prints it). */ -}}
+{{- $probe := i18n "subscribe" -}}
+{{- if or (not $probe) (hasPrefix $probe "[i18n]") -}}
+  {{- warnidf "neel-i18n" "Neel: no theme strings for language %q. Copy the theme's i18n/en.toml to your site's i18n/%s.toml and translate it (for a regional English such as en-gb, a straight copy works)." site.Language.Lang site.Language.Lang -}}
+{{- end -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+{{- /* ── Title ── (an author page keeps the name as written: author-name.html) */ -}}
+{{- $pageTitle := $ctx.Title -}}
+{{- if and (eq $ctx.Kind "term") (eq $ctx.Data.Plural "authors") }}{{ $pageTitle = partial "author-name.html" $ctx }}{{ end -}}
+{{- /* A paginated list's pages 2 and on say which they are, after the page's title: "Essays · Page 2",
+       and in the <title> "Essays · Page 2 — Site". The cards take it too (they read $pageTitle), the
+       description is the list's own on every page. The pager's number is filed by paginate.html
+       (baseof's "paginate" block) before this head runs: 0 on page 1, and none on a page that
+       doesn't paginate. */ -}}
+{{- with $ctx.Store.Get "pagerNumber" }}{{ $pageTitle = printf "%s · %s" $pageTitle (i18n "pageNumber" .) }}{{ end -}}
+{{- $title := $pageTitle -}}
+{{- if $ctx.IsHome -}}
+  {{- $title = site.Title -}}
+  {{- with site.Params.tagline }}{{ $title = printf "%s — %s" site.Title . }}{{ end -}}
+{{- else -}}
+  {{- $title = printf "%s — %s" $pageTitle site.Title -}}
+{{- end -}}
+<title>{{ $title }}</title>
+
+{{- /* The description: the page's own, else the start of its text, else the site's — each as
+       plain text with its whitespace made plain (plain-text.html), so a source that is only
+       markup or blank falls through to the next. Cut at 160 for the page, 200 for the cards. */ -}}
+{{- $siteDesc := partial "plain-text.html" site.Params.description -}}
+{{- $desc := partial "plain-text.html" $ctx.Description | default (partial "plain-text.html" $ctx.Summary) | default $siteDesc -}}
+{{- with $desc }}<meta name="description" content="{{ . | truncate 160 }}">{{ end }}
+
+{{- /* Authors: the same list the byline shows (authors.html), else a page
+       `author` param, else the site author. */ -}}
+{{- $authorNames := slice -}}
+{{- $authorLD := slice -}}
+{{- range partial "authors.html" $ctx -}}
+  {{- $authorNames = $authorNames | append .name -}}
+  {{- $person := dict "@type" "Person" "name" .name -}}
+  {{- with .page }}{{ $person = merge $person (dict "url" .Permalink) }}{{ end -}}
+  {{- $authorLD = $authorLD | append $person -}}
+{{- end -}}
+{{- if not $authorNames -}}
+  {{- $name := partial "author-param.html" $ctx.Params.author | default (partial "author-param.html" site.Params.author) | default site.Title -}}
+  {{- $authorNames = slice $name -}}
+  {{- $authorLD = dict "@type" "Person" "name" $name -}}
+{{- end }}
+<meta name="author" content="{{ delimit $authorNames ", " }}">
+
+{{- /* keywords: site + page + tags, de-duplicated (keywords.html) */ -}}
+{{- with partial "keywords.html" $ctx }}<meta name="keywords" content="{{ . }}">{{ end }}
+
+{{- /* The 404 has no front matter, so the page-param escape hatch can't reach
+       it — key off the kind. An error page must never be indexed, and a
+       self-canonical on /404.html would invite exactly that. Whether the robots
+       tag says noindex is noindex.html's call (the site's param, the page's own,
+       the 404): sitemap.xml leaves a page out by the same one. */ -}}
+{{- $is404 := eq $ctx.Kind "404" -}}
+{{- /* The page's own address: its permalink, but a paginated list's pages 2 and on name
+       themselves (/posts/page/2/), not the list's first page. The layout that paginates
+       files the pager's address before this head runs (baseof's "paginate" block,
+       paginate.html); a page that doesn't has none. */ -}}
+{{- $canonical := $ctx.Permalink -}}
+{{- with $ctx.Store.Get "pagerCanonical" }}{{ $canonical = . }}{{ end -}}
+{{- if partial "noindex.html" $ctx }}
+<meta name="robots" content="noindex, nofollow">
+{{- else }}
+<meta name="robots" content="index, follow">
+{{- end }}
+{{- if not $is404 }}
+<link rel="canonical" href="{{ $canonical }}">
+{{- end }}
+<meta name="theme-color" content="{{ .themeColor }}">
+
+{{- /* ── Open Graph ── */ -}}
+{{- /* the page's own image, a string or a map's `image` (share-image.html), else the site's */ -}}
+{{- $ogimg := partial "share-image.html" $ctx | default site.Params.defaultImage -}}
+{{- /* A page-bundle file by its own URL; a URL as written; any other path under
+       the baseURL, leading slash or not (absURL, like relURL, reads "/x" as the
+       host root). Not site-url.html | absURL: with canonifyURLs, relURL leaves
+       the subpath for the canonifier to add, and absURL would pin the result to
+       the host root first. */ -}}
+{{- with $ogimg }}{{ with $ctx.Resources.Get . }}{{ $ogimg = .Permalink }}{{ else }}{{ if not (or (hasPrefix . "//") (strings.Contains . ":")) }}{{ $ogimg = strings.TrimPrefix "/" . | absURL }}{{ end }}{{ end }}{{ end -}}
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:title" content="{{ if $ctx.IsHome }}{{ site.Title }}{{ else }}{{ $pageTitle }}{{ end }}">
+{{- with $desc }}<meta property="og:description" content="{{ . | truncate 200 }}">{{ end }}
+{{ if not $is404 }}<meta property="og:url" content="{{ $canonical }}">
+{{ end -}}
+<meta property="og:type" content="{{ if $ctx.IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:locale" content="{{ partial "og-locale.html" (site.Language.Locale | default "en-US") }}">
+{{- with $ogimg }}
+<meta property="og:image" content="{{ . }}">
+{{- end }}
+{{- if $ctx.IsPage }}
+{{- if not $ctx.Date.IsZero }}<meta property="article:published_time" content="{{ $ctx.Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ end }}
+{{- if not $ctx.Lastmod.IsZero }}<meta property="article:modified_time" content="{{ $ctx.Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">{{ end }}
+{{- range $ctx.GetTerms "tags" }}<meta property="article:tag" content="{{ .LinkTitle }}">{{ end }}
+{{- end }}
+
+{{- /* ── Twitter ── */ -}}
+<meta name="twitter:card" content="{{ if $ogimg }}summary_large_image{{ else }}summary{{ end }}">
+<meta name="twitter:title" content="{{ if $ctx.IsHome }}{{ site.Title }}{{ else }}{{ $pageTitle }}{{ end }}">
+{{- with $desc }}<meta name="twitter:description" content="{{ . | truncate 200 }}">{{ end }}
+{{- with $ogimg }}<meta name="twitter:image" content="{{ . }}">{{ end }}
+{{- with site.Params.social.twitter }}<meta name="twitter:site" content="{{ . }}">{{ end }}
+
+{{- /* ── JSON-LD (dict|jsonify auto-escapes) ── */ -}}
+{{- if $ctx.IsHome }}
+<script type="application/ld+json">
+{{ dict
+  "@context" "https://schema.org"
+  "@type" "WebSite"
+  "name" site.Title
+  "url" site.BaseURL
+  "description" $siteDesc
+  | jsonify | safeJS }}
+</script>
+{{- else if $ctx.IsPage }}
+{{- $ld := dict
+  "@context" "https://schema.org"
+  "@type" "Article"
+  "headline" $ctx.Title
+  "author" $authorLD
+  "publisher" (dict "@type" "Organization" "name" site.Title)
+  "mainEntityOfPage" $ctx.Permalink -}}
+{{- if not $ctx.Date.IsZero }}{{ $ld = merge $ld (dict "datePublished" ($ctx.Date.Format "2006-01-02")) }}{{ end -}}
+{{- if not $ctx.Lastmod.IsZero }}{{ $ld = merge $ld (dict "dateModified" ($ctx.Lastmod.Format "2006-01-02")) }}{{ end -}}
+{{- /* the share image, the one og:image has but always an absolute URL ("//host/x.png" takes the
+       page's scheme); a page with none has no key */ -}}
+{{- with $ogimg }}
+  {{- $image := . }}
+  {{- if hasPrefix $image "//" }}{{ with try (urls.Parse $ctx.Permalink) }}{{ with .Value }}{{ $image = printf "%s:%s" .Scheme $image }}{{ end }}{{ end }}{{ end }}
+  {{- $ld = merge $ld (dict "image" $image) }}
+{{- end -}}
+<script type="application/ld+json">
+{{ $ld | jsonify | safeJS }}
+</script>
+{{- end }}
+
+{{- /* ── RSS, favicon, fonts, CSS ── */ -}}
+{{- with $ctx.OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ .Permalink }}">
+{{- end }}
+{{- with site.Params.favicon | default "favicon.svg" }}<link rel="icon" href="{{ partial "site-url.html" . }}">{{ end }}
+{{- with site.Params.appleTouchIcon }}<link rel="apple-touch-icon" href="{{ partial "site-url.html" . }}">{{ end }}
+
+{{- with resources.Get "fonts/fraunces-italic-400.woff2" }}
+<link rel="preload" as="font" type="font/woff2" href="{{ .RelPermalink }}" crossorigin>
+{{- end }}
+{{- with resources.Get "fonts/inter-tight-400.woff2" }}
+<link rel="preload" as="font" type="font/woff2" href="{{ .RelPermalink }}" crossorigin>
+{{- end }}
+
+{{ partialCached "css.html" $ctx }}
+
+{{- /* ── Analytics — production builds only ── */ -}}
+{{- if hugo.IsProduction }}
+  {{- /* GoatCounter: a site code (goatcounter.com hosts it), or, for an install of your own, its full
+         endpoint — any value with a "/" in it. The endpoint is used as written and the script is the
+         same host's /count.js. Only http and https with a host are taken: anything else is a warning
+         and no GoatCounter, not a script from a made-up address. An http endpoint is taken too, with a
+         warning: the script and every count then go over plain HTTP, which a page served over https
+         blocks as mixed content. It is still written, as a site served over plain http may mean it. */ -}}
+  {{- with site.Params.analytics.goatcounter }}
+  {{- $value := . }}
+  {{- $endpoint := "" }}
+  {{- $script := "https://gc.zgo.at/count.js" }}
+  {{- /* a table, a list, a number or a boolean is no code and no URL: strings.Contains would abort the build on it */ -}}
+  {{- if ne (printf "%T" $value) "string" }}
+    {{- warnf "Neel: params.analytics.goatcounter is %v, which is not a string, so GoatCounter is left out. Give the code (\"mysite\") or the full endpoint of your own install (\"https://stats.example.com/count\")." $value }}
+  {{- else if strings.Contains $value "/" }}
+    {{- with try (urls.Parse $value) }}
+      {{- with .Value }}
+        {{- if and .Host (in (slice "http" "https") .Scheme) }}
+          {{- $endpoint = $value }}
+          {{- $script = printf "%s://%s/count.js" .Scheme .Host }}
+          {{- if eq .Scheme "http" }}{{ warnf "Neel: params.analytics.goatcounter is %q, which is an http:// endpoint, so the script and every count it sends go over plain HTTP, and a page served over https blocks both as mixed content. Use an https:// endpoint (\"https://stats.example.com/count\")." $value }}{{ end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- if not $endpoint }}{{ warnf "Neel: params.analytics.goatcounter is %q, which is neither a site code nor an http(s) URL with a host, so GoatCounter is left out. Give the code (\"mysite\") or the full endpoint of your own install (\"https://stats.example.com/count\")." $value }}{{ end }}
+  {{- else }}
+    {{- $endpoint = printf "https://%s.goatcounter.com/count" $value }}
+  {{- end }}
+  {{- with $endpoint }}
+  <script data-goatcounter="{{ . }}" async src="{{ $script }}"></script>
+  {{- end }}
+  {{- end }}
+  {{- /* Google Analytics: Hugo's embedded template — reads
+         [services.googleAnalytics] id and honours [privacy.googleAnalytics]. */ -}}
+  {{- partial "google_analytics.html" $ctx }}
+{{- end }}
+
+{{ partial "head-end.html" $ctx }}

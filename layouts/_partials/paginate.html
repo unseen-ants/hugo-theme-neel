@@ -1,0 +1,38 @@
+{{- /* paginate.html — what a paginating layout's "paginate" block calls (baseof runs the block
+       before the head), with (dict "page" Page "pages" the collection it lists). It makes the
+       page's paginator, FIRST and over exactly that collection — the layout's own .Paginate
+       later gets this one back (see baseof.html) — and files two things about the pager being
+       rendered in the page's .Store, where head.html reads them:
+         "pagerCanonical"  its absolute address: /posts/page/2/ is its own canonical and og:url,
+                           not /posts/. Page 1, and any pager whose address can't be worked out,
+                           file "": the head then writes the permalink, as it always did.
+         "pagerNumber"     its number, from page 2 on: the head says it in the title and the cards
+                           ("Essays · Page 2"). Page 1 files 0, and its head is as it always was.
+       Both keys are set on every render, 0 and "" included: a list's pagers are renderings of ONE
+       page, so they share its .Store, and a key left over from the pager rendered before would
+       read as this one's.
+
+       The address is the page's permalink with its tail swapped: the tail is the first pager's
+       URL (which the permalink ends with), replaced by this pager's. Pager.URL is what Hugo
+       writes the page at, so uglyURLs, the language prefix and the paginate path are in it
+       already; what it can't be trusted with is the part before: with canonifyURLs it leaves
+       the baseURL's subpath out (the canonifier adds it later, and not to a URL that is already
+       absolute), and it spells a subpath with a space or an accent as written, not escaped as
+       the permalink does. So the host and subpath are the permalink's own, and the URLs are
+       run through a parse first, which escapes the same way. */ -}}
+{{- $page := .page -}}
+{{- $pager := $page.Paginate .pages -}}
+{{- $canonical := "" -}}
+{{- $number := 0 -}}
+{{- if gt $pager.PageNumber 1 -}}
+  {{- $number = $pager.PageNumber -}}
+  {{- $first := "" -}}
+  {{- $here := "" -}}
+  {{- with try (urls.Parse $pager.First.URL) }}{{ with .Value }}{{ $first = .String }}{{ end }}{{ end -}}
+  {{- with try (urls.Parse $pager.URL) }}{{ with .Value }}{{ $here = .String }}{{ end }}{{ end -}}
+  {{- if and $first $here (strings.HasSuffix $page.Permalink $first) -}}
+    {{- $canonical = print (strings.TrimSuffix $first $page.Permalink) $here -}}
+  {{- end -}}
+{{- end -}}
+{{- $page.Store.Set "pagerCanonical" $canonical -}}
+{{- $page.Store.Set "pagerNumber" $number -}}

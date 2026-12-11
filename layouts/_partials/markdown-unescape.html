@@ -1,0 +1,46 @@
+{{- /* markdown-unescape.html — a link's destination or title as Goldmark reads it before it writes
+       it, with (dict "text" <the raw text Hugo's render hook hands over> "title" <true for a title>).
+       Goldmark reads the two differently, so this does:
+         · a destination, in three passes, each over the whole text: a backslash before ASCII
+           punctuation goes; then a numeric character reference (&#38; &#x26;) becomes its
+           character; then a named one (&amp;) does. So "&#38;amp;" is "&" and no more is read
+           of it, and "&amp;lt;" is "&lt;";
+         · a title, in one pass from the left: a backslash escape and a reference are each read
+           once, in the order they come. So "\&amp;" is the text "&amp;", which the caller then
+           writes as &amp;amp;, and "&#38;amp;" is "&amp;".
+       A reference is a numeric one of up to 7 decimal digits (a destination's hex has no limit;
+       a title's is up to 6) or a known HTML5 entity, with its semicolon: anything else stays as
+       written (markdown-reference.html says what each becomes). Returns a string; markdown-url.html
+       and render-link.html write it out. */ -}}
+{{- $out := "" -}}
+{{- if .title -}}
+  {{- range findRE "(?s)\\\\[!-/:-@\\[-`{-~]|&#[0-9]{1,7};|&#[xX][0-9a-fA-F]{1,6};|&[A-Za-z0-9]+;|[^\\\\&]+|." .text -}}
+    {{- if and (hasPrefix . "\\") (eq (strings.RuneCount .) 2) -}}
+      {{- $out = printf "%s%s" $out (substr . 1) -}}
+    {{- else if hasPrefix . "&" -}}
+      {{- $out = printf "%s%s" $out (partial "markdown-reference.html" (dict "ref" .)) -}}
+    {{- else -}}
+      {{- $out = printf "%s%s" $out . -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- $out = replaceRE "\\\\([!-/:-@\\[-`{-~])" "$1" .text -}}
+  {{- range slice `(?s)^(#[0-9]{1,7}|#[xX][0-9a-fA-F]+);(.*)$` `(?s)^([A-Za-z0-9]+);(.*)$` -}}
+    {{- $pattern := . -}}
+    {{- $read := "" -}}
+    {{- range $i, $part := split $out "&" -}}
+      {{- if eq $i 0 -}}
+        {{- $read = $part -}}
+      {{- else -}}
+        {{- with findRESubmatch $pattern $part 1 -}}
+          {{- $m := index . 0 -}}
+          {{- $read = printf "%s%s%s" $read (partial "markdown-reference.html" (dict "ref" (printf "&%s;" (index $m 1)) "octal" true)) (index $m 2) -}}
+        {{- else -}}
+          {{- $read = printf "%s&%s" $read $part -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $out = $read -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

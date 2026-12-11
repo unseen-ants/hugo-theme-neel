@@ -1,0 +1,14 @@
+{{- /* essays.html — where the essays live. Returns
+         sections  Hugo's site.MainSections, minus the "" Hugo reports on a
+                   content-less site; ["posts"] if none remain. Set
+                   `mainSections` in the site config: left unset, Hugo picks the
+                   section with the most pages.
+         url       the archive URL: the first section's page, else <section>/.
+       Page-invariant: call it as partialCached "essays.html" . site.Language.Lang */ -}}
+{{- $sections := slice -}}
+{{- range site.MainSections }}{{ with . }}{{ $sections = $sections | append . }}{{ end }}{{ end -}}
+{{- $sections = $sections | default (slice "posts") -}}
+{{- $first := index $sections 0 -}}
+{{- $url := printf "%s/" $first | relLangURL -}}
+{{- with site.GetPage (printf "/%s" $first) }}{{ $url = .RelPermalink }}{{ end -}}
+{{- return (dict "sections" $sections "url" $url) -}}

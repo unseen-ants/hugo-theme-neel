@@ -1,0 +1,33 @@
+{{- /* markdown-url.html — a URL (the context) percent-encoded as Goldmark's own link renderer
+       does, which html/template does not: it would encode ' ( ) and write the hex digits of a
+       non-ASCII character in lower case. Everything outside Goldmark's safe set
+       (!#$&'()*+,-./0-9:;=?@A-Za-z_~) is percent-encoded — a space as %20, anything else as
+       url.QueryEscape does ([ ] " < > \ ^ ` { | } and non-ASCII characters) — and a "%" that does not
+       start an escape as %25. What starts an escape changed in Goldmark v1.8.6, which Hugo ships
+       from v0.166.0, and this follows it by `hugo.Version`. From v0.166.0 it is a "%" and two
+       hex digits. Before, it was a "%", a hex digit and any one character more, all three kept
+       as they are, because Goldmark checked the first digit twice and never the second: "x%2%2"
+       stayed, where from v0.166.0 it is "x%252%252". Goldmark reads, going from the left, and
+       either way a "%" is tested once, where it stands, whatever the one before it did: "x%%y"
+       is "x%25%25y". Before v0.166.0 the escape's third character is a known difference:
+       Goldmark keeps it whatever it is (x%2"y is x%2&quot;y), and this encodes it as it does any
+       character outside the safe set (x%2%22y), a "%" excepted. From v0.166.0 there is nothing
+       to differ on there: an escape's third character is a hex digit. Invalid UTF-8 is another
+       difference, on every Hugo: this percent-encodes a bad byte (x%C3), where Goldmark leaves
+       it from v0.166.0 and handled it its own way before (render-link.html has the details).
+       Encoding twice changes nothing, so a URL can go through relURL in between: Hugo's would
+       drop the leading slash from a bad escape, and the caller writes "&" as &amp; where it puts
+       the URL into an attribute. Takes a string already through markdown-unescape.html. */ -}}
+{{- /* one pass from the left, in tokens: an escape as Goldmark reads it (kept by this pass), a "%"
+       that starts none (written %25), and the text between. An escape is three characters either
+       way, the third a hex digit from Hugo v0.166.0 and any character before. */ -}}
+{{- $tokens := cond (ge hugo.Version "0.166.0") `(?s)%[0-9A-Fa-f]{2}|%|[^%]+` `(?s)%[0-9A-Fa-f].|%|[^%]+` -}}
+{{- $s := "" -}}
+{{- range findRE $tokens . -}}
+  {{- $s = printf "%s%s" $s (cond (eq . "%") "%25" .) -}}
+{{- end -}}
+{{- /* then every character outside the safe set, the third of an escape too before v0.166.0 (the difference above) */ -}}
+{{- range findRE `[^!#$&'()*+,\-./0-9:;=?@A-Z_a-z~%]` $s -}}
+  {{- $s = replace $s . (cond (eq . " ") "%20" (urlquery .)) -}}
+{{- end -}}
+{{- return $s -}}

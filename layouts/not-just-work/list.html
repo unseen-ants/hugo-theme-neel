@@ -1,0 +1,66 @@
+{{- /* Not just work (/not-just-work/) — the off-the-clock journal:
+       a sheet headed by the page title and the month it was last updated, then
+       its entries, a two-column list (mono category │ the entry). The entries
+       are the section page's `entries:` front matter, in order, each one of:
+         { category, title, size: lg|md|sm, note }    — the usual entry (size md
+                                                         unless lg or sm)
+         { category, stats: [ "28 km", … ], note }     — a row of figures (one
+                                                         figure may be a plain string)
+         { category, quote, attribution }             — a quotation
+       `note` takes markdown: inline, or blocks (several paragraphs, a list). An
+       `entries:` that isn't a list shows none, and an item that isn't a map is
+       skipped, each with a build warning. The doc label (the page title) is the
+       page's <h1>, styled as the label.
+       The skin is the site's to choose: the exampleSite gives the section Taj with
+       a cascade, and notjustwork.css adds the sheet's pietra-dura frame on Taj only. */ -}}
+{{ define "main" }}
+<div class="njw-wrap">
+{{- /* the path a warning names (a section page that a cascade gave `entries:` has no file) */ -}}
+{{- $src := or (and .File .File.Path) .Path }}
+{{- /* `entries:` is a list: a bare string would abort the range below, and a map be read as its values */ -}}
+{{- $entries := slice }}
+{{- with .Params.entries }}
+{{- if reflect.IsSlice . }}{{ $entries = . }}
+{{- else }}{{ warnf "%s: `entries:` should be a list of entries, got %v — showing none" $src . }}
+{{- end }}
+{{- end }}
+
+  <div class="njw-doc-head">
+    <h1 class="njw-doc-label">{{ .Title }}</h1>
+    {{- with .Lastmod }}{{ if not .IsZero }}
+    <time class="njw-doc-date" datetime="{{ .Format "2006-01" }}">{{ .Format "January 2006" }}</time>
+    {{- end }}{{ end }}
+  </div>
+  <hr class="njw-top-rule">
+
+  {{- range $e := $entries }}
+  {{- if reflect.IsMap $e }}
+  <div class="njw-entry">
+    <span class="njw-entry-cat">{{ $e.category }}</span>
+    <div class="njw-entry-body">
+      {{- with $e.title }}
+      <h2 class="njw-entry-title njw-title-{{ cond (in (slice "lg" "md" "sm") $e.size) $e.size "md" }}">{{ . }}</h2>
+      {{- end }}
+      {{- with $e.stats }}
+      <div class="njw-run-row">
+        {{- range cond (reflect.IsSlice .) . (slice .) }}<span class="njw-run-num">{{ . }}</span>{{ end -}}
+      </div>
+      {{- end }}
+      {{- with $e.quote }}
+      <blockquote class="njw-entry-quote">{{ . }}</blockquote>
+      {{- end }}
+      {{- with $e.note }}
+      <div class="njw-entry-note">{{ . | markdownify }}</div>
+      {{- end }}
+      {{- with $e.attribution }}
+      <p class="njw-entry-attr">{{ . }}</p>
+      {{- end }}
+    </div>
+  </div>
+  {{- else }}
+  {{- warnf "%s: each `entries:` item should be a map (category, title, note, …), got %v — skipping it" $src $e }}
+  {{- end }}
+  {{- end }}
+
+</div>
+{{ end }}

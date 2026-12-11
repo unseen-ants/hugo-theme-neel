@@ -1,0 +1,45 @@
+{{- /* timeline.html — the shared year-grouped essay timeline (spine + date +
+       title + excerpt + tags + read-arrow). Receives an ALREADY-SORTED page
+       collection as its context (.) and groups it by year; callers own the
+       surrounding eyebrow/title/pagination. Used by list.html, tags/term.html
+       (tags and topics), term.html (series) and authors/term.html. */ -}}
+<div class="timeline">
+  {{- range .GroupByDate "2006" }}
+  <div class="year-block">
+    <div class="year-label">
+      <span class="year-label-text">{{ .Key }}</span>
+      <div class="year-rule"></div>
+    </div>
+
+    {{- range .Pages }}
+    <div class="timeline-item">
+      <div class="timeline-date">
+        <span class="t-month">{{ .Date.Format "Jan" }}</span>
+        <span class="t-day">{{ .Date.Format "02" }}</span>
+      </div>
+      <div class="timeline-spine">
+        <div class="t-dot"></div>
+        <div class="t-line"></div>
+      </div>
+      <article class="essay-row">
+        <a href="{{ .RelPermalink }}" class="essay-title">{{ .Title }}</a>
+        {{- with .Summary }}<p class="essay-excerpt">{{ . | plainify }}</p>{{ end }}
+        <div class="essay-foot">
+          <div class="essay-foot-left">
+            {{- $terms := .GetTerms "tags" -}}
+            {{- if $terms }}
+            <div class="essay-tags">
+              {{- range $terms }}<a href="{{ .RelPermalink }}" class="pill essay-tag">{{ .LinkTitle }}</a>{{ end }}
+            </div>
+            {{- end }}
+            <span class="essay-meta">{{ .ReadingTime }} {{ i18n "minRead" }}</span>
+          </div>
+          <a href="{{ .RelPermalink }}" class="essay-read">{{ i18n "readArrow" }}</a>
+        </div>
+      </article>
+    </div>
+    {{- end }}
+
+  </div>
+  {{- end }}
+</div>

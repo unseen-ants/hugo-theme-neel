@@ -1,0 +1,43 @@
+# Netlify build config for the Neel Hugo theme's bundled exampleSite.
+#
+# The theme is consumed by exampleSite via the git-tracked symlink
+# exampleSite/themes/neel -> ../.. (repo root), so the build runs from
+# exampleSite/ and Hugo picks up the theme from the repo root. No base dir
+# is set (avoids publish-path ambiguity); the command cds into exampleSite
+# and publish points at exampleSite/public relative to the repo root.
+#
+# To connect: in Netlify, "Add new site → Import from Git" → this repo. These
+# settings are read from this file, so no manual build config is needed. Every
+# context builds with -b, which sets Hugo's baseURL to the address the build is
+# served from: $URL (the site's main address, a Netlify subdomain or a custom
+# domain) in production, $DEPLOY_PRIME_URL (the branch's or the preview's own
+# address) for branch deploys and deploy previews. Without it the canonical,
+# og:url, RSS and JSON-LD URLs would name the baseURL in exampleSite/hugo.toml
+# (example.org), and links would not resolve on a deploy.
+#
+# Search: Pagefind is a POST-BUILD step — it scans the built HTML and writes its
+# index + self-hosted UI to public/pagefind/. Each command runs `pagefind` after
+# Hugo (via npx, so it needs no committed dependency), at a pinned version, so that
+# a new release can't change the demo's search unseen.
+
+[build]
+  publish = "exampleSite/public"
+  command = "cd exampleSite && hugo --gc --minify -b $URL && npx -y pagefind@1.5.2 --site public"
+
+[build.environment]
+  # The demo's Hugo: ci.yml tests the theme on it, and pages.yml builds the GitHub
+  # Pages demo with it.
+  HUGO_VERSION = "0.168.0"
+  # `hugo` (no server) defaults to the production environment, so the theme's
+  # css.html emits the minified + fingerprinted + SRI bundle.
+  # Netlify auto-runs `npm install` (package.json is the test harness); skip the
+  # Playwright browser download it would otherwise trigger — the build needs none.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
+
+# Deploy previews (pull requests) — point baseURL at the unique preview URL.
+[context.deploy-preview]
+  command = "cd exampleSite && hugo --gc --minify -b $DEPLOY_PRIME_URL && npx -y pagefind@1.5.2 --site public"
+
+# Branch deploys — same baseURL override.
+[context.branch-deploy]
+  command = "cd exampleSite && hugo --gc --minify -b $DEPLOY_PRIME_URL && npx -y pagefind@1.5.2 --site public"

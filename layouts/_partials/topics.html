@@ -1,0 +1,38 @@
+{{- /* topics.html — the site's topics. An essay's FIRST tag is its topic; its
+       other tags are the sub-groups that form under that topic. So the topics are
+       the tags some essay lists first, and a topic's page is simply its tag page
+       (/tags/<tag>/), which lists every essay carrying the tag — an essay that
+       names another topic further down its tags sits under both.
+
+       Order: a topic's own page (content/tags/<tag>/_index.md) can pin a
+       `weight`; the rest follow by essay count, then name. That page gives the
+       topic a display name too — `title: "Platform Engineering"` (required on
+       such a page: Hugo leaves the name blank without it), with `linkTitle:
+       "Platform"` keeping pills and the sidebar short.
+
+       Returns (dict "url" <the topics index: /topics/ if the site has that page,
+       else /tags/; "" when there are no topics> "items" [(dict "title" "url"
+       "page")]), items always a slice. Page-invariant:
+       partialCached "topics.html" . site.Language.Lang */ -}}
+{{- $essays := partialCached "essays.html" . site.Language.Lang -}}
+{{- $firsts := slice -}}
+{{- range where site.RegularPages "Section" "in" $essays.sections -}}
+  {{- with .GetTerms "tags" }}{{ $firsts = $firsts | append (index . 0).RelPermalink }}{{ end -}}
+{{- end -}}
+{{- $items := slice -}}
+{{- with site.Taxonomies.tags -}}
+  {{- range .ByCount -}}
+    {{- if in $firsts .Page.RelPermalink -}}
+      {{- /* sort key: pinned topics (any weight but 0, offset so negatives order
+             right) before the rest, then most essays, then name */ -}}
+      {{- $w := .Page.Weight -}}
+      {{- $key := printf "%d %015d %07d %s" (cond (ne $w 0) 0 1) (add $w 100000000000000) (sub 9999999 (len (partial "term-essays.html" .Page))) (lower .Page.LinkTitle) -}}
+      {{- $items = $items | append (dict "key" $key "title" .Page.LinkTitle "url" .Page.RelPermalink "page" .Page) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $url := "" -}}
+{{- if $items -}}
+  {{- with site.GetPage "/topics" }}{{ $url = .RelPermalink }}{{ else }}{{ with site.GetPage "/tags" }}{{ $url = .RelPermalink }}{{ end }}{{ end -}}
+{{- end -}}
+{{- return (dict "url" $url "items" (sort $items "key")) -}}

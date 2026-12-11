@@ -1,0 +1,65 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — search page. /search/ (type=search) hosts a Pagefind
+   widget; this layer lays out the page head (matching Now / generic) and
+   re-skins Pagefind's UI to the Neel palette via its CSS variables plus a
+   few targeted overrides. The Pagefind stylesheet (/pagefind/pagefind-ui.css)
+   is injected by search.js only on this page, once the index is confirmed
+   present. Loaded after author.css; token-only (skin-agnostic).
+   ════════════════════════════════════════════════════════════════ */
+
+/* the page sits in the .doc column (base.css); its title is an <h1> */
+.search-head { margin-bottom: 28px; }
+.search-title { font-size: 52px; line-height: 1.06; }
+.search-standfirst { margin: 16px 0 0; max-width: 44ch; }
+.search-noscript { color: var(--text-3); margin-top: 20px; }
+
+/* ── Pagefind UI → Neel palette ───────────────────────────────────────────── */
+.search-ui {
+  --pagefind-ui-scale: 0.9;
+  --pagefind-ui-primary: var(--accent);
+  --pagefind-ui-text: var(--text-1);
+  --pagefind-ui-background: var(--surface);
+  --pagefind-ui-border: var(--border-strong);
+  --pagefind-ui-tag: var(--surface-dark);
+  --pagefind-ui-border-width: 1px;
+  --pagefind-ui-border-radius: 10px;
+  --pagefind-ui-font: var(--font-body);
+}
+/* Search input — dark surface, cream text, accent focus */
+.search-ui .pagefind-ui__search-input {
+  background: var(--surface);
+  color: var(--text-1);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-body);
+}
+.search-ui .pagefind-ui__search-input::placeholder { color: var(--text-4); }
+.search-ui .pagefind-ui__search-input:focus { border-color: var(--accent); outline: none; }
+.search-ui .pagefind-ui__search-clear { color: var(--text-3); background: transparent; }
+/* Result titles — Fraunces italic, accent on hover */
+.search-ui .pagefind-ui__result-title,
+.search-ui .pagefind-ui__result-title a {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--text-1);
+  text-decoration: none;
+}
+.search-ui .pagefind-ui__result-title a:hover { color: var(--accent); }
+.search-ui .pagefind-ui__result { border-top: 1px dashed var(--border-md); }
+.search-ui .pagefind-ui__result-excerpt {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.search-ui .pagefind-ui__result-excerpt mark,
+.search-ui mark {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+.search-ui .pagefind-ui__message,
+.search-ui .pagefind-ui__result-tags { color: var(--text-3); }
+
+@media (max-width: 600px) {
+  .search-title { font-size: 40px; }
+}

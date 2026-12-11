@@ -1,0 +1,16 @@
+{
+  "name": "hugo-theme-neel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "End-to-end tests for the Neel Hugo theme (Playwright, driving exampleSite via `hugo server`).",
+  "scripts": {
+    "build:demo": "cd exampleSite && hugo --gc --minify && npx -y pagefind@1.5.2 --site public",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.0"
+  }
+}

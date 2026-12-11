@@ -1,0 +1,34 @@
+{{- /* Archive list — the essays, newest first, year-grouped and paginated, with the
+       TOPICS sidebar (topic-sidebar.html) on essay sections. The sidebar entries
+       link to each topic's tag page, which lists its essays in full —
+       server-side, complete across pagination, no JS. Every regular page under
+       the section, nested sections' included (.RegularPagesRecursive, which the
+       sidebar's "All" counts too): a sub-section's index page is not an essay.
+
+       Source order is the reading and focus order at every width: the page head
+       (eyebrow, title, description), then the TOPICS sidebar, then the timeline
+       and its pager. On desktop the sidebar sits in its own column beside both
+       (list.css's grid areas); ≤960px it is a wrap row between them. */ -}}
+{{- /* run by baseof before the head, over the collection "main" paginates (paginate.html) */ -}}
+{{ define "paginate" }}{{ partial "paginate.html" (dict "page" . "pages" (partial "archive-essays.html" .)) }}{{ end }}
+{{ define "main" }}
+{{- $paginator := .Paginate (partial "archive-essays.html" .) -}}
+<div class="list-wrap">
+
+  <header class="list-head">
+    <div class="list-eyebrow">{{ i18n "allWriting" }}</div>
+    <h1 class="list-h1">{{ .Title }}</h1>
+    {{- with .Description }}<p class="list-desc">{{ . }}</p>{{ end }}
+  </header>
+
+  {{- if in (partialCached "essays.html" . site.Language.Lang).sections .Section }}
+  {{ partial "topic-sidebar.html" (dict "page" . "pageNumber" $paginator.PageNumber) }}
+  {{- end }}
+
+  <div class="main-col">
+    {{ partial "timeline.html" $paginator.Pages }}
+    {{ partial "pagination.html" $paginator }}
+  </div>
+
+</div>
+{{ end }}

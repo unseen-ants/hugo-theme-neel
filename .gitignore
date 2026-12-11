@@ -1,0 +1,23 @@
+# Hugo build output
+/public/
+/resources/
+/exampleSite/public/
+/exampleSite/resources/
+.hugo_build.lock
+
+# OS / editor
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
+
+# Hugo modules (vendored only when needed)
+/_vendor/
+
+# Node / Playwright (e2e tests)
+/node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

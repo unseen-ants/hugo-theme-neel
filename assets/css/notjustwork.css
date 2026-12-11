@@ -1,0 +1,188 @@
+/* ════════════════════════════════════════════════════════════════
+   Not just work — the off-the-clock journal:
+   a 660px column, a doc head (title label │ month), a top rule, then
+   the entries — a two-column list, mono category │ italic title + note.
+   On Taj the column lifts off the jali ground as an ivory sheet with a
+   pietra-dura frame (a jade hairline channel + inlaid jewel studs), scoped
+   to Taj; the same markup on Neel reads as a plain column.
+   ════════════════════════════════════════════════════════════════ */
+
+.njw-wrap {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 64px var(--page-x) 120px;
+}
+
+/* ── Doc head — the page's <h1> is the label ── */
+.njw-doc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.njw-doc-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: inherit;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+.njw-doc-date {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+.njw-top-rule {
+  border: none;
+  border-top: 2px solid var(--accent);
+  margin: 0;
+}
+
+/* ── Entries ──────────────────────────────────────────────────── */
+/* minmax(0, 1fr), not 1fr: a plain 1fr track grows to its longest word, so
+   `overflow-wrap` (base.css) alone can't stop a long note or URL widening the page. */
+.njw-entry {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 0 32px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: start;
+}
+.njw-entry-cat {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-top: 6px;
+  line-height: 1.4;
+  /* the label may use the column gap (32px; 20px ≤600): a word up to about eleven
+     letters ("Photography") stays on one line, and body's `break-word` wraps a
+     longer one before it reaches the title, instead of splitting "Gardening" in
+     its 56px column or running a long word on under the title */
+  margin-right: -32px;
+}
+.njw-entry-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  font-weight: 400;
+  color: var(--text-1);
+  margin-bottom: 7px;
+}
+.njw-title-lg { font-size: 32px; }
+.njw-title-md { font-size: 24px; }
+.njw-title-sm { font-size: 20px; color: var(--text-2); }
+.njw-entry-note {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--text-3);
+  text-wrap: pretty;
+}
+/* A note is markdown, so it can run to several paragraphs or a list: each block reads
+   like the note itself (base.css would give a `p` its own 15px --text-2), a line apart,
+   and a list's markers stay inside the column (base.css zeroes the padding they hang in). */
+.njw-entry-note p, .njw-entry-note li { font: inherit; color: inherit; }
+.njw-entry-note > * + * { margin-top: 1em; }
+.njw-entry-note :is(ul, ol) { padding-left: 1.75em; }
+.njw-entry-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.njw-entry-note a:hover { color: var(--accent-hover); }
+
+/* A row of figures (running stats). On a phone the row wraps between
+   figures rather than breaking inside one ("42 / km"). */
+.njw-run-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-bottom: 8px;
+}
+.njw-run-num {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+
+/* A quotation */
+.njw-entry-quote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 20px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+.njw-entry-attr {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+/* ── Taj: the ivory sheet, its double top rule, the pietra-dura frame ── */
+body[data-skin="taj"] .njw-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset,
+              0 24px 60px -38px rgba(42, 35, 22, 0.5);
+  padding: 56px 56px 80px;
+  margin-top: 40px;
+  margin-bottom: 64px;
+  position: relative;
+}
+body[data-skin="taj"] .njw-top-rule {
+  border: none;
+  height: 4px;
+  margin-bottom: 22px;
+  background:
+    var(--accent) top center / 100% 1px no-repeat,
+    var(--accent) bottom center / 100% 1px no-repeat;
+}
+/* the inlaid channel: a jade hairline 13px inside the sheet's edge */
+body[data-skin="taj"] .njw-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: calc(var(--radius-lg) - 7px);
+}
+/* the jewel studs on it: jade, lapis and carnelian at the corners and mid-edges */
+body[data-skin="taj"] .njw-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 3.5px at 0 0,       #356b54 62%, transparent 64%),
+    radial-gradient(circle 3.5px at 100% 0,    #2f5b8c 62%, transparent 64%),
+    radial-gradient(circle 3.5px at 0 100%,    #a4472f 62%, transparent 64%),
+    radial-gradient(circle 3.5px at 100% 100%, #356b54 62%, transparent 64%),
+    radial-gradient(circle 2.5px at 50% 0,     #a4472f 60%, transparent 62%),
+    radial-gradient(circle 2.5px at 50% 100%,  #2f5b8c 60%, transparent 62%);
+  background-repeat: no-repeat;
+}
+
+/* ── ≤600 ─────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .njw-entry { grid-template-columns: 56px minmax(0, 1fr); gap: 0 20px; }
+  .njw-entry-cat { margin-right: -20px; }   /* the narrower gap */
+  .njw-title-lg { font-size: 26px; }
+  .njw-title-md { font-size: 20px; }
+  .njw-title-sm { font-size: 17px; }
+  .njw-run-num  { font-size: 20px; }
+  .njw-doc-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+}

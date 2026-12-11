@@ -1,0 +1,26 @@
+{{- /* rationale.html — optional homepage colophon ("Why neel?"-style aside).
+       Opt-in: renders only when the home page sets a `rationale` block in front
+       matter, e.g.
+
+         rationale:
+           label: "Why I write here"
+           body:
+             - "First paragraph…"
+             - "Second paragraph…"
+
+       `body` is a list of paragraphs, or a single string, which is one paragraph. Native
+       <details> — accessible, no JS. Receives the home Page (.). */ -}}
+{{- with .Params.rationale }}
+{{- if .body }}
+<aside class="neel-rationale">
+  <details class="neel-rat">
+    <summary class="neel-divider"><span class="neel-trigger"><span class="neel-plus" aria-hidden="true">+</span>{{ .label | default "Colophon" }}</span></summary>
+    <div class="neel-rat-body">
+      {{- range (cond (reflect.IsSlice .body) .body (slice .body)) }}
+      <p>{{ . }}</p>
+      {{- end }}
+    </div>
+  </details>
+</aside>
+{{- end }}
+{{- end }}

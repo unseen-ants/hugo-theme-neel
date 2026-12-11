@@ -1,0 +1,26 @@
+{{- /* share-image.html — the share image a page names (the context), as written, or "".
+       The first of its `image`, `cover` and `ogImage` front matter that names one. Each is
+       that image — a page-bundle file, a site path or a URL — or a map with an `image` key
+       (PaperMod writes `cover: {image: /images/x.jpg, alt: A cover}`; the map's other keys
+       are ignored). A map without an image names none, silently, and so does an empty
+       value or `false`. Anything else (a number, a list, a map whose image isn't a string)
+       is a warning naming the file, and names none. head.html makes the result absolute.
+       (It used to chain `default` over the three, which handed a map to `hasPrefix` and
+       aborted the whole build.) */ -}}
+{{- $page := . -}}
+{{- $where := $page.Path -}}
+{{- with $page.File }}{{ $where = .Path }}{{ end -}}
+{{- $found := "" -}}
+{{- range $name := slice "image" "cover" "ogImage" -}}
+  {{- if not $found -}}
+    {{- $value := index $page.Params (lower $name) -}}
+    {{- $image := $value -}}
+    {{- if reflect.IsMap $value }}{{ $image = $value.image }}{{ end -}}
+    {{- if eq (printf "%T" $image) "string" -}}
+      {{- $found = $image -}}
+    {{- else if $image -}}
+      {{- warnf "%s: `%s:` should be an image path or URL, or a map with an image, got %v" $where $name $value -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $found -}}

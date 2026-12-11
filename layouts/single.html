@@ -1,0 +1,35 @@
+{{- /* Regular pages. Essays — pages in the essay sections (essays.html: Hugo's
+       mainSections) — get the full reading experience
+       (_partials/essay.html) and its scripts. Everything else (About, Contact,
+       colophon, …) gets the generic page below: centred prose, a doc-style head,
+       NO essay chrome. Optional eyebrow + standfirst come from front matter; the
+       "Last updated" line shows only when the page carries a real date. The body
+       reuses .prose (single.css) so generic-page typography matches essays. */ -}}
+{{ define "main" }}
+{{- if in (partialCached "essays.html" . site.Language.Lang).sections .Section }}
+{{- partial "essay.html" . }}
+{{- else }}
+{{- $updated := .Lastmod -}}
+<article class="doc page-generic">
+  <header class="page-head">
+    {{- with .Params.eyebrow }}<div class="eyebrow page-eyebrow">{{ . }}</div>{{ end -}}
+    <h1 class="page-title">{{ .Title }}</h1>
+    {{- with .Params.standfirst }}<p class="standfirst page-standfirst">{{ . }}</p>{{ end -}}
+    {{- if not $updated.IsZero }}
+    <div class="meta page-updated">{{ i18n "lastUpdated" }} <time datetime="{{ $updated.Format "2006-01-02" }}">{{ $updated.Format "January 2, 2006" }}</time></div>
+    {{- end -}}
+  </header>
+  <div class="prose page-prose">
+    {{ .Content }}
+  </div>
+</article>
+{{- end }}
+{{ end }}
+
+{{ define "scripts" }}
+{{- if in (partialCached "essays.html" . site.Language.Lang).sections .Section }}
+{{ partial "script.html" "js/essay.js" }}
+{{ partial "script.html" "js/audio-player.js" }}
+{{- end }}
+{{ partial "code-copy.html" . }}
+{{ end }}

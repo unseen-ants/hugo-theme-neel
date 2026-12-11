@@ -1,0 +1,27 @@
+# Theme config. The real demonstration site lives in exampleSite/ (run Hugo from there).
+
+# The oldest Hugo the theme builds on: 0.158 introduced the language names it reads
+# (`locale`, `.Language.Locale`, `.Language.Direction`). A site building the theme
+# with an older Hugo gets a warning, and the Hugo themes site reads this key too.
+[module]
+  [module.hugoVersion]
+    min = "0.158.0"
+
+# Markup defaults the theme relies on. Hugo does NOT merge a theme's [markup] into
+# a site by default, so a site only gets these if its own config opts in with
+#
+#   [markup]
+#     _merge = "deep"
+#
+# (README → "Site configuration"). Without it, standalone images stay inline <img>
+# (no <figure>/<figcaption>) and code blocks fall back to Hugo's inline-styled
+# highlighter instead of the theme's palette.
+[markup.goldmark.parser]
+  # standalone images become block-level, so render-image.html can emit <figure>
+  wrapStandAloneImageWithinParagraph = false
+
+[markup.highlight]
+  # class-based Chroma output, coloured from the skin tokens in single.css
+  noClasses = false
+  # {linenos=true} numbers inline, so the code stays one well (a table is two)
+  lineNumbersInTable = false

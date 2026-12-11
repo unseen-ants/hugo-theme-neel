@@ -1,0 +1,25 @@
+{{- /* topic-sidebar.html — the archive's TOPICS sidebar, also on every tag page:
+       "All" and each topic (topics.html), each a plain link to the page that
+       lists it — the topic's tag page — counting what that page lists. Receives
+       (dict "page" <the page it's on> "pageNumber" <its pager number>). "All" is
+       the essay archive you're on — the first essay section on a tag page. The
+       entry for the page you're on is marked: aria-current="page", or "true" on
+       a later page of it, since the link goes to page 1.
+       data-pagefind-ignore keeps the cross-links out of any indexed page. */ -}}
+{{- $page := .page -}}
+{{- $paged := gt (.pageNumber | default 1) 1 -}}
+{{- $essays := partialCached "essays.html" $page site.Language.Lang -}}
+{{- $section := cond (in $essays.sections $page.Section) $page.Section (index $essays.sections 0) -}}
+{{- $allURL := printf "%s/" $section | relLangURL -}}
+{{- $allOn := false -}}
+{{- $allCount := 0 -}}
+{{- /* "All" counts what its archive lists (list.html: .RegularPagesRecursive) */ -}}
+{{- with site.GetPage (printf "/%s" $section) }}{{ $allURL = .RelPermalink }}{{ $allOn = .Eq $page }}{{ $allCount = len .RegularPagesRecursive }}{{ end -}}
+<aside class="sidebar" aria-label="{{ i18n "topics" }}" data-pagefind-ignore>
+  <div class="sidebar-label">{{ i18n "topics" }}</div>
+  <a href="{{ $allURL }}" class="sidebar-filter{{ if $allOn }} active{{ end }}"{{ if $allOn }} aria-current="{{ cond $paged "true" "page" }}"{{ end }}>{{ i18n "all" }} <span class="count">{{ $allCount }}</span></a>
+  {{- range (partialCached "topics.html" $page site.Language.Lang).items }}
+  {{- $on := .page.Eq $page }}
+  <a href="{{ .url }}" class="sidebar-filter{{ if $on }} active{{ end }}"{{ if $on }} aria-current="{{ cond $paged "true" "page" }}"{{ end }}>{{ .title }} <span class="count">{{ len (partial "term-essays.html" .page) }}</span></a>
+  {{- end }}
+</aside>

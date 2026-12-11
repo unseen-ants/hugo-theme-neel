@@ -1,0 +1,80 @@
+{{- /* rss.xml — Hugo's own embedded RSS template (gohugoio/hugo v0.158.0, Apache-2.0; v0.168.0's
+       has the same elements, indented and spaced differently), which it
+       uses for the home page, every section, taxonomy and term. Kept verbatim except for three
+       things, so Subscribe (the home feed) lists essays and nothing else:
+         $pages        the essays, as each page of the theme lists them. Home: the pages of the
+                       essay sections (essays.html), as the homepage's list queries them.
+                       Section: its regular pages, a nested section's too (Hugo's own stops at
+                       the section's direct children). Term: term-essays.html, what a tag,
+                       series or author page lists. Taxonomy: its terms, as Hugo has it. The
+                       order is each collection's own.
+         lastBuildDate only when the newest listed page has a date. Hugo checks the feed's own
+                       date instead, which comes from every page of it: a tag that only About
+                       carries has one, with no essay to take it from, and Hugo wrote an empty
+                       element.
+         pubDate       left out of a dateless page's item (RSS 2.0 makes it optional), where
+                       Hugo writes 1 Jan 0001. */ -}}
+{{- $authorEmail := "" }}
+{{- with site.Params.author }}
+  {{- if reflect.IsMap . }}
+    {{- with .email }}
+      {{- $authorEmail = . }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+{{- $authorName := "" }}
+{{- with site.Params.author }}
+  {{- if reflect.IsMap . }}
+    {{- with .name }}
+      {{- $authorName = . }}
+    {{- end }}
+  {{- else }}
+    {{- $authorName  = . }}
+  {{- end }}
+{{- end }}
+
+{{- $essays := partialCached "essays.html" . site.Language.Lang }}
+{{- $pages := slice }}
+{{- if .IsHome }}
+{{- $pages = where site.RegularPages "Section" "in" $essays.sections }}
+{{- else if .IsSection }}
+{{- $pages = .RegularPagesRecursive }}
+{{- else if eq .Kind "term" }}
+{{- $pages = partial "term-essays.html" . }}
+{{- else }}
+{{- $pages = .Pages }}
+{{- end }}
+{{- $limit := .Site.Config.Services.RSS.Limit }}
+{{- if ge $limit 1 }}
+{{- $pages = $pages | first $limit }}
+{{- end }}
+{{- $newest := "" }}
+{{- with $pages }}{{ $newest = index .ByLastmod.Reverse 0 }}{{ end }}
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{{ if eq .Title .Site.Title }}{{ .Site.Title }}{{ else }}{{ with .Title }}{{ . }} on {{ end }}{{ .Site.Title }}{{ end }}</title>
+    <link>{{ .Permalink }}</link>
+    <description>Recent content {{ if ne .Title .Site.Title }}{{ with .Title }}in {{ . }} {{ end }}{{ end }}on {{ .Site.Title }}</description>
+    <generator>Hugo</generator>
+    <language>{{ site.Language.Locale }}</language>{{ with $authorEmail }}
+    <managingEditor>{{.}}{{ with $authorName }} ({{ . }}){{ end }}</managingEditor>{{ end }}{{ with $authorEmail }}
+    <webMaster>{{ . }}{{ with $authorName }} ({{ . }}){{ end }}</webMaster>{{ end }}{{ with .Site.Copyright }}
+    <copyright>{{ . }}</copyright>{{ end }}{{ with $newest }}{{ if not .Lastmod.IsZero }}
+    <lastBuildDate>{{ .Lastmod.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>{{ end }}{{ end }}
+    {{- with .OutputFormats.Get "RSS" }}
+    {{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}
+    {{- end }}
+    {{- range $pages }}
+    <item>
+      <title>{{ .Title }}</title>
+      <link>{{ .Permalink }}</link>{{ if not .PublishDate.IsZero }}
+      <pubDate>{{ .PublishDate.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>{{ end }}
+      {{- with $authorEmail }}<author>{{ . }}{{ with $authorName }} ({{ . }}){{ end }}</author>{{ end }}
+      <guid>{{ .Permalink }}</guid>
+      <description>{{ .Summary | transform.XMLEscape | safeHTML }}</description>
+    </item>
+    {{- end }}
+  </channel>
+</rss>

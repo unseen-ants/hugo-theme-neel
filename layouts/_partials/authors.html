@@ -1,0 +1,15 @@
+{{- /* authors.html — the page's authors, in front-matter order, as a list of
+       (dict "name" … "page" <author term page, or nil>). From the `authors`
+       taxonomy when the site declares it; otherwise the bare `authors:` front
+       matter (a string or a list), unlinked. Names keep their written casing
+       (author-name.html). */ -}}
+{{- $out := slice -}}
+{{- range .GetTerms "authors" -}}
+  {{- $out = $out | append (dict "name" (partial "author-name.html" .) "page" .) -}}
+{{- end -}}
+{{- if not $out -}}
+  {{- with .Params.authors -}}
+    {{- range (cond (reflect.IsSlice .) . (slice .)) }}{{ $out = $out | append (dict "name" . "page" nil) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

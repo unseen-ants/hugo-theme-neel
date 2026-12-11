@@ -1,0 +1,51 @@
+{{- /* essay-list.html — "Essays" open list (desktop) + mobile variant.
+       Pinned first (up to featuredPostsCount), then the latest of the rest,
+       capped at latestPostsDesktop total. A featured post that isn't pinned
+       (count exceeded, or featuredPostsCount=0) still appears, just unpinned. */ -}}
+{{- $essays := partialCached "essays.html" . site.Language.Lang -}}
+{{- $posts := where site.RegularPages "Section" "in" $essays.sections -}}
+{{- /* honour an explicit featuredPostsCount=0; `default` would coerce 0 to 1 */ -}}
+{{- $featCount := 1 -}}
+{{- if isset site.Params "featuredpostscount" }}{{ $featCount = site.Params.featuredPostsCount }}{{ end -}}
+{{- $latest := site.Params.latestPostsDesktop | default 5 -}}
+{{- $pinned := first $featCount (where $posts "Params.featured" true) -}}
+{{- $rest := $posts | complement $pinned -}}
+{{- $fill := sub $latest (len $pinned) -}}
+{{- if lt $fill 0 }}{{ $fill = 0 }}{{ end -}}
+{{- $rest = first $fill $rest -}}
+
+{{- /* ── Desktop ── */ -}}
+<section class="essays-section desktop-only">
+  <div class="section-head">
+    <h2 class="section-head-title">{{ i18n "essays" }} —</h2>
+    <a href="{{ $essays.url }}" class="section-head-link">{{ i18n "fullArchive" }}</a>
+  </div>
+  <div class="essays-list">
+    {{- range $pinned }}{{ partial "home/essay-list-item.html" (dict "page" . "featured" true) }}{{ end }}
+    {{- range $rest }}{{ partial "home/essay-list-item.html" (dict "page" . "featured" false) }}{{ end }}
+  </div>
+</section>
+
+{{- /* ── Mobile ── (the separate phone markup stays; item titles are <h3>s, a level
+       under the list's <h2>, and the lead's tags stay <span>s — a ~17px link inside a
+       whole-card tap target would break the 44px touch rule) */ -}}
+<div class="mobile-essays mobile-only">
+  <div class="mobile-sec-hdr"><h2 class="mobile-sec-title">{{ i18n "essays" }}</h2></div>
+  {{- range $pinned }}
+  <article class="mobile-lead">
+    <div class="mobile-lead-pin">{{ partial "icons/pin-stroke.svg" . }}<span>{{ i18n "pinned" }}</span></div>
+    {{- with .GetTerms "tags" }}<div class="mobile-lead-tags">{{ range . }}<span class="pill mobile-lead-tag">{{ .LinkTitle }}</span>{{ end }}</div>{{ end }}
+    <a href="{{ .RelPermalink }}" class="mobile-lead-title">{{ .Title }}</a>
+    {{- with .Summary }}<p class="mobile-lead-excerpt">{{ . | plainify }}</p>{{ end }}
+    <div class="mobile-lead-foot"><span class="mobile-lead-date">{{ .Date.Format "Jan 2, 2006" }} · {{ .ReadingTime }} {{ i18n "minRead" }}</span></div>
+  </article>
+  {{- end }}
+  {{- range $rest }}
+  <article class="mobile-div-item">
+    <div class="mobile-div-meta">{{ .Date.Format "Jan 2, 2006" }}{{ with .GetTerms "tags" }} · {{ (index . 0).LinkTitle }}{{ end }}</div>
+    <h3 class="mobile-div-title">{{ .Title }}</h3>
+    <a href="{{ .RelPermalink }}" class="mobile-div-read">{{ .ReadingTime }} {{ i18n "minRead" }} →</a>
+  </article>
+  {{- end }}
+  <a href="{{ $essays.url }}" class="mobile-viewall">{{ i18n "viewAll" }}<span class="mobile-viewall-arr">→</span></a>
+</div>

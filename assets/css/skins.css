@@ -1,0 +1,207 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — the two locked palettes, defined SYMMETRICALLY over the
+   neutral :root (tokens.css). The resolved skin is emitted as
+   data-skin on <body> (see layouts/baseof.html). Because both skins
+   are full peers, either one can be the global default.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Neel skin — deep indigo ground, terracotta accent ─────────── */
+body[data-skin="neel"] {
+  --accent:         #c8714a;
+  --accent-hover:   #b15f3a;
+  --accent-subtle:  rgba(200,113,74,0.10);
+
+  --bg:             #0d1e35;
+  --surface:        #162d4a;
+  --surface-dark:   #071420;
+  --ink:            #0a1828;
+
+  --text-1:         #f0e8d8;
+  --text-2:         #d2c6ae;
+  --text-3:         #b0a488;
+  --text-4:         #9a8d6e;
+
+  --dark-text-1:    #f0e8d8;
+  --dark-text-2:    rgba(244,239,228,0.5);
+  --dark-text-3:    rgba(244,239,228,0.3);
+  --dark-text-4:    rgba(244,239,228,0.2);
+
+  --dark-text-subtle: rgba(244,239,228,0.45);
+  --dark-text-faint:  rgba(244,239,228,0.25);
+
+  --border:         rgba(240,232,216,0.07);
+  --border-md:      rgba(240,232,216,0.13);
+  --border-strong:  rgba(240,232,216,0.22);
+  --dark-border:    rgba(244,239,228,0.08);
+  --dark-border-md: rgba(244,239,228,0.15);
+
+  /* Code colours (single.css's .chroma tokens): the skin's own accent and greys,
+     as they always were here. Taj sets its own, darker ones — see below. */
+  --code-accent:    var(--accent);
+  --code-muted:     var(--text-3);
+  --code-ln:        var(--text-4);
+  /* Inline code in the prose (single.css's .prose code, on its 7% chip over the indigo):
+     --accent is 3.97:1 there, under AA's 4.5:1, so a lighter terracotta (4.92:1). */
+  --code-inline:    #d6845e;
+
+  /* Callout hues (callout.css), as "r, g, b" for its alphas — semantic, status not
+     brand: info blue, tip green, warning amber, danger red, note purple.
+     Light on the indigo; each label clears AA on its own wash (fixture-sites.spec). */
+  --callout-info:    122, 167, 217;
+  --callout-tip:     127, 191, 142;
+  --callout-warning: 224, 177, 85;
+  --callout-danger:  238, 139, 139;
+  --callout-note:    179, 157, 219;
+
+  /* A table's mono-caps head (single.css) — --text-4 here, which clears AA on the
+     indigo (5.1:1) */
+  --table-head:     var(--text-4);
+
+  /* Tint bases for the components' own alphas — rgba(var(--tint-rgb), .05) etc.:
+     cream on the indigo ground (and on --surface-dark), ink on Taj's ivory. */
+  --tint-rgb:      240, 232, 216;
+  --dark-tint-rgb: 244, 239, 228;
+  --shadow-drop:   0 18px 40px rgba(5,12,22,0.45);
+
+  --glow: transparent;
+  /* Meenakari jali — terracotta + ochre diamonds and dots */
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M0 24 L24 0 L48 24 L24 48 Z' fill='none' stroke='rgba(200,113,74,0.22)' stroke-width='1.2'/%3E%3Cpath d='M6 24 L24 6 L42 24 L24 42 Z' fill='none' stroke='rgba(210,185,80,0.11)' stroke-width='0.7'/%3E%3Ccircle cx='24' cy='24' r='3' fill='none' stroke='rgba(200,113,74,0.18)' stroke-width='0.7'/%3E%3Ccircle cx='24' cy='24' r='1.2' fill='rgba(200,113,74,0.4)'/%3E%3Ccircle cx='0' cy='0' r='1.5' fill='rgba(210,185,80,0.22)'/%3E%3Ccircle cx='48' cy='0' r='1.5' fill='rgba(210,185,80,0.22)'/%3E%3Ccircle cx='0' cy='48' r='1.5' fill='rgba(210,185,80,0.22)'/%3E%3Ccircle cx='48' cy='48' r='1.5' fill='rgba(210,185,80,0.22)'/%3E%3Ccircle cx='24' cy='0' r='1' fill='rgba(200,113,74,0.18)'/%3E%3Ccircle cx='0' cy='24' r='1' fill='rgba(200,113,74,0.18)'/%3E%3Ccircle cx='48' cy='24' r='1' fill='rgba(200,113,74,0.18)'/%3E%3Ccircle cx='24' cy='48' r='1' fill='rgba(200,113,74,0.18)'/%3E%3C/svg%3E");
+}
+
+/* ── Taj skin — cool ivory marble ground, jade accent ──────────── */
+body[data-skin="taj"] {
+  --accent:         #356b54;
+  --accent-hover:   #2b5644;
+  --accent-subtle:  rgba(53,107,84,0.10);
+
+  --bg:             #e9e7df;
+  --surface:        #f8f6f0;
+  --surface-dark:   #dedbd1;
+  --ink:            #232220;
+
+  --text-1:         #25241f;
+  --text-2:         #4a4842;
+  --text-3:         #6c6a61;
+  --text-4:         #8e8b80;
+
+  /* Taj's --surface-dark (#dedbd1) is a recessed ivory well, not a dark one, so
+     text and rules on it are ink — cream there measured 1.14:1. */
+  --dark-text-1:    #25241f;
+  --dark-text-2:    #4a4842;
+  --dark-text-3:    #6c6a61;
+  --dark-text-4:    #8e8b80;
+  --dark-text-subtle: #4a4842;
+  --dark-text-faint:  #8e8b80;
+
+  --border:         rgba(37,36,31,0.10);
+  --border-md:      rgba(37,36,31,0.15);
+  --border-strong:  rgba(37,36,31,0.20);
+  --dark-border:    rgba(37,36,31,0.10);
+  --dark-border-md: rgba(37,36,31,0.15);
+
+  /* Code colours, on the same light well. --accent (4.48:1), --text-3 (3.92:1) and
+     --text-4 (2.46:1) fall short of AA's 4.5:1 there, so keywords, numbers and tags
+     take --accent-hover (6.02:1), and names, comments and line numbers one warm
+     grey (5.22:1; 4.58:1 on an hl_lines row's jade tint, as painted). */
+  --code-accent:    var(--accent-hover);
+  --code-muted:     #595750;
+  --code-ln:        #595750;
+  /* Inline code in the prose, on its chip over the marble: --accent is 4.41:1, so
+     --accent-hover (5.92:1), which the code blocks' keywords already use. */
+  --code-inline:    var(--accent-hover);
+
+  /* Callout hues, deep on the marble — lapis and carnelian are the pietra-dura
+     studs' own, the carnelian deepened; each clears AA on its own wash, and as an
+     inline code's colour on that code's darker chip (where the green and the red
+     needed the extra depth: 4.19:1 and 4.49:1 a shade lighter). */
+  --callout-info:    47, 91, 140;
+  --callout-tip:     40, 96, 52;
+  --callout-warning: 122, 79, 0;
+  --callout-danger:  143, 53, 34;
+  --callout-note:    106, 74, 140;
+
+  /* A table's head: --text-4 is 2.9:1 on the marble, so the code's AA grey
+     (5.8:1 here, 6.7:1 on the journal's sheet) */
+  --table-head:     #595750;
+
+  --tint-rgb:      37, 36, 31;
+  --dark-tint-rgb: 37, 36, 31;
+  /* the journal sheet's own shadow ink (.njw-wrap), lighter for a dropdown */
+  --shadow-drop:   0 18px 40px rgba(42,35,22,0.2);
+
+  --glow: rgba(255,255,255,0.62);
+  /* Mughal jali — overlapping-circle marble screen, jade thread with lapis + carnelian inlay dots */
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg fill='none' stroke='rgba(63,122,99,0.20)' stroke-width='1'%3E%3Ccircle cx='0' cy='0' r='24'/%3E%3Ccircle cx='48' cy='0' r='24'/%3E%3Ccircle cx='0' cy='48' r='24'/%3E%3Ccircle cx='48' cy='48' r='24'/%3E%3Ccircle cx='24' cy='24' r='24'/%3E%3C/g%3E%3Ccircle cx='24' cy='24' r='1.7' fill='rgba(47,91,140,0.55)'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='rgba(164,71,47,0.5)'/%3E%3Ccircle cx='48' cy='0' r='1.6' fill='rgba(164,71,47,0.5)'/%3E%3Ccircle cx='0' cy='48' r='1.6' fill='rgba(164,71,47,0.5)'/%3E%3Ccircle cx='48' cy='48' r='1.6' fill='rgba(164,71,47,0.5)'/%3E%3C/svg%3E");
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Per-skin body texture — the motif is tiled across the body, then
+   masked back to var(--bg) over the centred content tunnel so the
+   texture only ever frames the gutters (never sits under text).
+   Each skin keeps its own gutter geometry. Where a viewport shows no
+   gutter texture (≤960px: the texture is a desktop luxury, not mobile clutter;
+   on Neel ≤1060px, as its mask below is opaque to 50% + 520px of a page that
+   a desktop scrollbar also narrows) the .motif-strip band in chrome.css
+   carries it.
+   --gutter-motif turns off just this layer; --motif stays for the band.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Neel: meenakari in the right gutter only — right of 50% + 520px, so none
+   until the page is wider than 1040px — faded out at the page's top and foot */
+body[data-skin="neel"] {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to bottom,
+      var(--bg) 0px, var(--bg) 56px,
+      transparent 120px,
+      transparent calc(100% - 180px),
+      var(--bg) calc(100% - 32px), var(--bg) 100%),
+    linear-gradient(to right,
+      var(--bg) 0, var(--bg) calc(50% + 520px),
+      rgba(13,30,53,0) 100%),
+    var(--gutter-motif, var(--motif));
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: auto, auto, 48px 48px;
+  background-attachment: scroll;
+}
+
+/* The homepage carries no gutter texture — it reads cleaner full-bleed, and
+   ends with the .motif-strip band instead. */
+body[data-kind="home"] { --gutter-motif: none; }
+
+/* Taj: tinted jade jali framing both gutters, soft marble glow up top. The
+   clear column between them is the layout's own: ±382px (a 764px column)
+   holds the narrow pages — the journal, a .doc page, the 404 — but the wide
+   layouts (essay, archive, topics, term pages) fill .page, so for them it's
+   .page's content box: half of min(viewport, .page's 1440px) less --page-x,
+   each side of centre. There the jali keeps to their side margins instead of
+   running under text. */
+body[data-skin="taj"] {
+  --frame: calc(min(50%, 720px) - var(--page-x));
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(130% 58% at 50% -10%, var(--glow), transparent 60%),
+    linear-gradient(to bottom,
+      var(--bg) 0, var(--bg) 88px,
+      transparent 176px,
+      transparent calc(100% - 120px),
+      var(--bg) calc(100% - 36px), var(--bg) 100%),
+    linear-gradient(to right,
+      transparent 0,
+      var(--bg) calc(50% - var(--frame)), var(--bg) calc(50% + var(--frame)),
+      transparent 100%),
+    var(--gutter-motif, var(--motif));
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, 48px 48px;
+  background-position: center top;
+}
+/* Below 961px the texture is desktop-only, the motif band carrying it
+   instead — but there --page-x is just 24px (16px at ≤600), so
+   the wide layouts' frame would be a jali strip down both screen edges. A frame of
+   50% leaves no gutter at all. The narrow layouts below still outrank this
+   (:has() adds its argument's specificity), so they keep their own geometry. */
+@media (max-width: 960px) {
+  body[data-skin="taj"] { --frame: 50%; }
+}
+/* the narrow layouts, ≤764px wide */
+body[data-skin="taj"]:has(.njw-wrap, .doc, .error-content) { --frame: 382px; }

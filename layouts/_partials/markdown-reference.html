@@ -1,0 +1,31 @@
+{{- /* markdown-reference.html — one character reference as Goldmark resolves it, with
+       (dict "ref" "&#38;" | "&#x26;" | "&amp;" "octal" <bool>): the character, or the reference
+       itself when it names none. A numeric one is that code point: 0, a surrogate and anything
+       above U+10FFFF are U+FFFD, and there is no Windows-1252 remapping of 128–159 (Go's own
+       decoder would write &#128; as "€"). A destination's decimal digits are read with base 0, so
+       a leading zero makes them octal ("&#010;" is a newline, "&#08;" U+FFFD): "octal" says so, as
+       the template's `int` does the same; a title's are plain decimal. A named one is a reference
+       only when it is a known HTML5 entity: Go's decoder also takes a legacy entity that is a prefix
+       of the name ("&notit;" is "¬it;"), and what it writes then is longer than any entity, two
+       code points at most. */ -}}
+{{- $ref := .ref -}}
+{{- $out := $ref -}}
+{{- with findRESubmatch `^&#([0-9]+|[xX][0-9a-fA-F]+);$` $ref 1 -}}
+  {{- $digits := index (index . 0) 1 -}}
+  {{- $v := 0 -}}
+  {{- if findRE `^[xX]` $digits 1 -}}
+    {{- with try (int (printf "0x%s" (substr $digits 1))) }}{{ with .Value }}{{ $v = . }}{{ end }}{{ end -}}
+  {{- else if $.octal -}}
+    {{- with try (int $digits) }}{{ with .Value }}{{ $v = . }}{{ end }}{{ end -}}
+  {{- else -}}
+    {{- $v = int (float $digits) -}}
+  {{- end -}}
+  {{- if or (lt $v 1) (gt $v 1114111) (and (ge $v 55296) (le $v 57343)) }}{{ $v = 65533 }}{{ end -}}
+  {{- $out = printf "%c" $v -}}
+{{- else -}}
+  {{- if findRE `^&[A-Za-z0-9]+;$` $ref 1 -}}
+    {{- $decoded := htmlUnescape $ref -}}
+    {{- if and (ne $decoded $ref) (le (strings.RuneCount $decoded) 2) }}{{ $out = $decoded }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

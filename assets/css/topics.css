@@ -1,0 +1,127 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — Topics index (/topics/): header + grid of topic cards with a
+   featured dark-grain variant and sub-group pills. Colour-agnostic
+   (token-driven). A topic's page is its tag page (/tags/<tag>/), the
+   archive layout in list.css.
+
+   Card radius is --radius-lg for BOTH the light and dark cards.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Page layout + header ────────────────────────────────────── */
+.terms-wrap {
+  padding: var(--section-gap) var(--page-x) 80px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.terms-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-spacing);
+  text-transform: uppercase;
+  color: var(--text-4);
+  margin-bottom: var(--gap);
+}
+.terms-h1 { font-size: 52px; line-height: 1.08; margin: 0 0 var(--gap); } /* an <h1> */
+.terms-desc {
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text-2);
+  margin: 0 0 var(--gap-xl);
+  max-width: 520px;
+}
+.terms-divider {
+  border: none;
+  border-top: 1px solid var(--border-strong);
+  margin: 0 0 var(--gap-xl);
+}
+
+/* ── Card grid ───────────────────────────────────────────────── */
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--gap);
+}
+/* a .card (surface, hairline, radius-lg); the featured one adds .card-dark */
+.topic-card {
+  padding: var(--card-pad-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  transition: border-color var(--transition-fast);
+}
+.topic-card:hover { border-color: var(--accent); }
+.topic-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding-bottom: var(--gap);
+  border-bottom: 1px dashed var(--border-md);
+}
+/* a topic whose essays carry no other tags: no sub-groups, so no divider */
+.topic-card-head:last-child { padding-bottom: 0; border-bottom: none; }
+.topic-card-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-weight: 400;
+  color: var(--text-1);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  /* a flex item won't shrink below its longest word: without this one long
+     compound name (a German topic, say) widens the card and the page */
+  min-width: 0;
+}
+.topic-card-title:hover { color: var(--text-3); }
+.topic-card-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--text-4);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Subtag pills ────────────────────────────────────────────── */
+.topic-subtags { display: flex; flex-wrap: wrap; gap: var(--gap-xs); }
+.subtag { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; padding: 3px 10px; } /* a .pill */
+.subtag-count {
+  color: var(--text-4);
+  font-size: 8px;
+}
+
+/* Whole card is the hit area — the title's stretched
+   ::after; the sub-group pills stay links of their own above it. */
+.topic-card { position: relative; }
+.topic-card-title::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.subtag { position: relative; z-index: 2; }
+
+/* ── Featured dark-grain card ────────────────────────────────── */
+/* .card-dark brings the grain well; the card keeps radius-lg and no hairline */
+.topic-card-dark {
+  border-radius: var(--radius-lg);
+  border-color: transparent;
+}
+.topic-card-dark:hover { border-color: var(--accent); }
+.topic-card-dark .topic-card-head { border-bottom-color: var(--dark-border); }
+.topic-card-dark .topic-card-title { color: var(--dark-text-1); }
+.topic-card-dark .topic-card-title:hover { color: var(--accent); }
+.topic-card-dark .topic-card-count { color: var(--dark-text-3); }
+.topic-card-dark .subtag {
+  color: var(--dark-text-subtle);
+  border-color: var(--dark-border-md);
+}
+.topic-card-dark a.subtag:hover { color: var(--dark-text-1); border-color: rgba(var(--dark-tint-rgb), 0.4); }
+.topic-card-dark .subtag-count { color: var(--dark-text-faint); }
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 700px) {
+  .terms-h1 { font-size: 38px; }
+  /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to its longest word, so
+     `overflow-wrap` (base.css) alone can't hold the cards to the phone's width */
+  .topic-grid { grid-template-columns: minmax(0, 1fr); }
+}

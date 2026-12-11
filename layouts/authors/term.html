@@ -1,0 +1,35 @@
+{{- /* Author page (/authors/<name>/) — the contributor's bio then a timeline of
+       their essays. A richer term layout than tags/series (which use
+       term.html): avatar-or-monogram, role, the bio from the term's
+       content/authors/<name>/_index.md body, and social links. Reuses the shared
+       timeline partial + list.css .term-wrap primitives; author.css adds the head. */ -}}
+{{- /* run by baseof before the head, over the collection "main" paginates (paginate.html) */ -}}
+{{ define "paginate" }}{{ partial "paginate.html" (dict "page" . "pages" (partial "term-essays.html" .)) }}{{ end }}
+{{ define "main" }}
+{{- $paginator := .Paginate (partial "term-essays.html" .) -}}
+{{- $name := partial "author-name.html" . -}}
+<div class="term-wrap author-wrap">
+
+  <header class="author-head">
+    {{ partial "avatar.html" (dict "name" $name "src" .Params.avatar "class" "author-avatar" "size" 72) }}
+    <div class="author-id">
+      <div class="term-eyebrow">{{ i18n "authorEyebrow" }}</div>
+      <h1 class="term-h1 author-h1">{{ $name }}</h1>
+      {{- with .Params.role }}<p class="author-role">{{ . }}</p>{{ end }}
+    </div>
+  </header>
+
+  {{- with .Content }}<div class="term-desc author-bio">{{ . }}</div>{{ end }}
+
+  {{- with partial "social-links.html" (dict "social" .Params.social "keys" (slice "email" "github" "linkedin" "website")) }}
+  <div class="author-social">{{ . }}</div>
+  {{- end }}
+
+  {{ partial "timeline.html" $paginator.Pages }}
+
+  {{ partial "pagination.html" $paginator }}
+
+  <a href="{{ (partialCached "essays.html" . site.Language.Lang).url }}" class="term-back">{{ i18n "allEssays" }}</a>
+
+</div>
+{{ end }}

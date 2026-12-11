@@ -1,0 +1,8 @@
+{{- /* avatar.html — a portrait, or the name's first letter as a .monogram when
+       there's no image. (dict "name" … "src" <image path, or empty> "class" <the
+       avatar's size/shape class> "size" <px> "alt" <optional; the name if unset>) */ -}}
+{{- with .src -}}
+<img class="{{ $.class }}" src="{{ partial "site-url.html" . }}" alt="{{ cond (isset $ "alt") $.alt $.name }}" width="{{ $.size }}" height="{{ $.size }}">
+{{- else -}}
+<span class="{{ .class }} monogram" aria-hidden="true">{{ substr .name 0 1 | upper }}</span>
+{{- end -}}

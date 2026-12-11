@@ -1,0 +1,106 @@
+# The demo on GitHub Pages: https://unseen-ants.github.io/hugo-theme-neel/
+#
+# build   Builds the exampleSite the way the Netlify build does (netlify.toml: its Hugo, its
+#         Pagefind, a production build), under --panicOnWarning, and uploads the result as the
+#         Pages artifact. A project site is served under /<repository>/, not at the root of its
+#         host, so Hugo is given a base URL that carries the repository's name.
+# deploy  Publishes that artifact to Pages.
+#
+# It runs on every push to main, which is what a release is, and by hand (Actions → Demo →
+# Run workflow). Pages has to be switched on with GitHub Actions as its source (Settings →
+# Pages → Build and deployment → Source): nothing here does that, and no branch is involved.
+#
+# The Hugo is checked against a checksum before it runs, and only GitHub's own actions are
+# used, at their major version (.github/zizmor.yml says why that is allowed).
+name: Demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One deployment at a time, and a deploy that is under way is never cancelled: cutting one off
+# could leave Pages with half a site, so a newer run waits for it. A run that is only waiting
+# is replaced by a newer one, since the newest commit is the one worth deploying.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build the demo
+    # Runs in the public repository only: its name and its visibility are both checked, so a
+    # private repository of the same name, where Pages may not be available, skips the job. A
+    # fork or a copy has another name and skips the job too, instead of failing on a Pages
+    # site it does not have; to deploy a demo of its own, it changes the name below.
+    if: github.repository == 'unseen-ants/hugo-theme-neel' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the demo's Hugo
+        run: |
+          set -euo pipefail
+          # The Hugo netlify.toml names, which ci.yml also tests the theme on (as "demo").
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("netlify.toml", "rb"))["build"]["environment"]["HUGO_VERSION"])')
+          dir=$RUNNER_TEMP/hugo-$VERSION
+          tarball=hugo_${VERSION}_linux-amd64.tar.gz
+          base=https://github.com/gohugoio/hugo/releases/download/v$VERSION
+          mkdir "$dir"
+          curl -fsSL --retry 3 --retry-all-errors -o "$dir/$tarball" "$base/$tarball"
+          curl -fsSL --retry 3 --retry-all-errors -o "$dir/checksums.txt" "$base/hugo_${VERSION}_checksums.txt"
+          (cd "$dir" && awk -v name="$tarball" '$2 == name' checksums.txt | sha256sum --check --strict -)
+          tar -xzf "$dir/$tarball" -C "$dir" hugo
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/hugo" version
+
+      # No cache, unlike ci.yml's: this workflow publishes, and a cache restored from an earlier
+      # run is a way into what it publishes. The one package npx fetches here is Pagefind.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Build the demo
+        run: |
+          set -euo pipefail
+          # The site is served at https://<owner>.github.io/<repository>/. A host name is lower
+          # case whatever the owner's spelling; the repository's name is a path and keeps its case.
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          repo=${GITHUB_REPOSITORY#*/}
+          base="https://$owner.github.io/$repo/"
+          cd exampleSite
+          hugo --gc --minify --panicOnWarning -b "$base"
+          # Pagefind indexes the built pages, so it runs after Hugo. Its version is pinned.
+          npx -y pagefind@1.5.2 --site public
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: exampleSite/public
+
+  deploy:
+    name: deploy the demo
+    # A build that was skipped skips this job too (a job runs only when what it needs
+    # succeeded), so it needs no condition of its own.
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish the uploaded artifact to this repository's Pages site
+      id-token: write # lets Pages verify, by OIDC, that the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

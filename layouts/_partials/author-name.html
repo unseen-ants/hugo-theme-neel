@@ -1,0 +1,6 @@
+{{- /* author-name.html — an author term page's name, as written in front matter
+       (.Data.Term). Hugo's capitalizeListTitles title-cases a term page that has
+       no content/authors/<name>/_index.md ("Maren van Hollum" → "Van", "ines
+       marrow" → "Ines Marrow"); one that has that page goes by its title. Used by
+       the byline, the author pages and their <title>. */ -}}
+{{- return (cond (not .File) .Data.Term .LinkTitle) -}}

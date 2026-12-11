@@ -1,0 +1,690 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — essay single. The full reading experience:
+   breadcrumb · tag-pills · title · standfirst · meta(+LISTEN) ·
+   prose | sticky scroll-spy TOC · reading-progress · figures ·
+   prev/next.
+
+   Loaded after topics.css (cascade …→list→topics→single). Colour-
+   agnostic: tokens only, so it follows whichever skin is active —
+   its tints read rgba(var(--tint-rgb), α), not a literal cream-alpha.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Article wrapper — same --page-x gutter as the nav; no double-centring ─ */
+.article-wrap { padding: 32px var(--page-x) 80px; }
+
+/* ── Body layout — header + prose share one measure (col 1), TOC right ──── */
+.article-body {
+  display: grid;
+  grid-template-columns: minmax(0, 720px) 220px;
+  grid-template-areas:
+    "header toc"
+    "prose  toc";
+  justify-content: start;
+  column-gap: 112px;
+  align-items: start;
+}
+/* No headings → no TOC column; prose takes the full measure */
+.article-body--no-toc {
+  grid-template-columns: minmax(0, 720px);
+  grid-template-areas: "header" "prose";
+}
+.prose { grid-area: prose; }
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.article-header { grid-area: header; max-width: none; margin-bottom: 22px; }
+
+.article-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--text-4);
+  margin-bottom: 18px;
+}
+.article-breadcrumb a { color: var(--text-3); text-decoration: none; transition: color var(--transition-fast); }
+.article-breadcrumb a:hover { color: var(--text-1); }
+.article-breadcrumb-sep { color: var(--text-4); }
+
+.article-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--gap); }
+
+.article-h1 { font-size: 50px; line-height: 1.12; margin: 0 0 30px; } /* an <h1>: base.css sets the face */
+.article-standfirst {
+  font-family: var(--font-display);
+  font-size: 22px;
+  text-wrap: wrap;
+  line-height: 1.45;
+  font-style: italic;
+  color: var(--text-2);
+  margin: 0 0 var(--gap);
+}
+.article-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-xs);
+  padding-top: var(--gap);
+  border-top: 1px dashed var(--border-md);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+/* meta `·` separators */
+.article-meta-sep { color: var(--text-4); }
+/* An item and the `·` after it are one flex item (essay.html), so the line wraps between items and a wrapped
+   line never opens with a separator. Inside it the item and its `·` keep the gap the meta line has between
+   items; a byline that wraps puts the `·` on its last line (`center` where `last baseline` isn't known) */
+.article-meta-item {
+  display: flex;
+  align-items: center;
+  align-items: last baseline;
+  gap: var(--gap-xs);
+}
+/* Byline (opt-in, multi-author) — sits first in the mono meta line */
+.article-byline-link {
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+.article-byline-link:hover { color: var(--text-1); }
+
+/* ── Tag pills on the dark article surface — stronger border + tint ───────
+   Scoped to .article-tags so the global pill (homepage elist) is untouched.
+   color comes through from the global rule (--text-3) so this stays
+   skin-safe; only the border/bg alphas change. */
+.article-tags .tag-pill {
+  border-color: rgba(var(--tint-rgb), 0.28);
+  background: rgba(var(--tint-rgb), 0.05);
+}
+.article-tags a.tag-pill:hover {
+  border-color: rgba(var(--tint-rgb), 0.5);
+  background: rgba(var(--tint-rgb), 0.08);
+}
+
+/* ── Sticky scroll-spy TOC ──────────────────────────────────────────────── */
+.toc-sidebar {
+  grid-area: toc;
+  position: sticky;
+  top: 88px;
+  padding-top: 4px;
+}
+.toc-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-4);
+  margin-bottom: 14px;
+}
+/* Hugo's .TableOfContents: nav#TableOfContents > ul > li > a (+ a nested ul for
+   H3s; ol for both with markup.tableOfContents.ordered). The nested list's 2px
+   top margin keeps the list's flat 2px rhythm. */
+#TableOfContents :is(ul, ol) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#TableOfContents :is(ul, ol) :is(ul, ol) { margin-top: 2px; }
+#TableOfContents a {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-3);
+  text-decoration: none;
+  display: block;
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+#TableOfContents a:hover { color: var(--text-1); }
+#TableOfContents a.active {
+  color: var(--text-1);
+  border-left-color: var(--accent);
+}
+/* H3 sub-entries indent a little under their H2 */
+#TableOfContents :is(ul, ol) :is(ul, ol) a { padding-left: 24px; font-size: 12px; }
+/* Hugo keeps a heading's inline code in its TOC entry: the prose's code face, in
+   the entry's own colour (both copies of the TOC) */
+:is(#TableOfContents, .toc-mobile-nav) code { font-family: var(--font-mono); font-size: 0.88em; }
+
+/* ── Mobile TOC box (≤960) — the TOC becomes a collapsible box above the
+   prose. A native <details>, closed by default; its rows are 44px tap
+   targets, and essay.js's scroll-spy marks them too. ── */
+.toc-mobile { display: none; }
+.toc-mobile-summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; min-height: 44px; padding: 0 18px; cursor: pointer; user-select: none;
+}
+.toc-mobile-summary::-webkit-details-marker { display: none; }
+.toc-mobile-label {            /* the sidebar's .toc-label */
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--text-4);
+}
+.toc-mobile-plus {             /* the colophon's .neel-plus (home.css) */
+  display: inline-block; font-style: normal; color: var(--accent);
+  font-size: 14px; line-height: 1; transition: transform 0.28s ease;
+}
+.toc-mobile[open] .toc-mobile-plus { transform: rotate(45deg); }
+.toc-mobile-nav { padding: 2px 18px 12px; }   /* room for the rows' focus rings */
+.toc-mobile-nav :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
+/* A block row, not a flex one: Hugo keeps inline code and emphasis in a TOC entry
+   (<a>Why <em>nobody</em> reads…</a>), and every fragment of a flex row is a flex item
+   of its own — the heading would read as columns, its spaces gone. The padding makes a
+   one-line row 44px (15px × 1.4 = 21px of text + 23px) and min-height holds the 14px
+   H3 rows to it; a heading that wraps grows the row. */
+.toc-mobile-nav a {
+  display: block; min-height: 44px;
+  padding: 11.5px 0 11.5px 12px;
+  font-family: var(--font-body); font-size: 15px; line-height: 1.4;
+  color: var(--text-3); text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+.toc-mobile-nav :is(ul, ol) :is(ul, ol) a { padding-left: 24px; font-size: 14px; }
+/* the box's open/close animation clips its content (overflow: hidden, below), and
+   the first row's ring would lose its top edge to it: the rows ring inside */
+.toc-mobile-nav a:focus-visible { outline-offset: -2px; }
+.toc-mobile-nav a:hover { color: var(--text-1); }
+.toc-mobile-nav a.active { color: var(--text-1); border-left-color: var(--accent); }
+/* the colophon's open/close, where supported and wanted */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .toc-mobile::details-content {
+      block-size: 0; overflow: hidden;
+      transition: block-size 0.32s ease, content-visibility 0.32s allow-discrete;
+    }
+    .toc-mobile[open]::details-content { block-size: auto; }
+  }
+}
+
+/* ── Reading-progress bar (essay.js adds it just inside <body>; essays only) ─ */
+#read-progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--accent);
+  z-index: 500;
+  transition: width 0.1s linear;
+  pointer-events: none;
+}
+
+/* ── Listen CTA ─────────────────────────────────────────────────────────── */
+.ap-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px 5px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  vertical-align: middle;
+}
+.ap-cta:hover { opacity: 0.75; }
+/* the JS hides the CTA via [hidden] when the player opens — an explicit display
+   on .ap-cta would otherwise defeat the attribute's UA display:none */
+.ap-cta[hidden] { display: none; }
+.ap-play-circle {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.ap-cta-icon { width: 8px; height: 8px; color: var(--ink); display: block; }
+.ap-cta-dur { color: var(--text-3); }
+/* no `listenDuration`: the badge starts empty until the file's length is read — and an empty
+   flex item would still add its gap after "Listen", so it goes (not via [hidden]: see .ap-cta) */
+.ap-cta-dur:empty { display: none; }
+
+/* ── Audio player — hidden until the CTA opens it (class, not inline) ────── */
+.ap-player {
+  display: none;
+  align-items: center;
+  flex: 1;
+  min-width: 220px;
+  gap: 12px;
+  background: rgba(var(--tint-rgb), 0.04);
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  max-width: 500px;
+}
+.ap-player.is-open { display: flex; }
+.ap-play {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--ink);
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+.ap-play:hover { opacity: 0.82; }
+.ap-track { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; position: relative; }
+.ap-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-3);
+  white-space: nowrap;
+  min-width: 28px;
+}
+/* A failed load (audio-player.js): the message takes the track's place, in the time's own type.
+   The status line is always rendered, empty when all is well — a screen reader announces words
+   arriving in a live region, not one that was hidden — so it lies over the track instead: no room
+   of its own, no layout shift either way, and never the target of a tap. The track's parts keep
+   their room but go (visibility: they leave the tab order and the accessibility tree too). */
+.ap-status {
+  position: absolute; inset: 0;
+  display: flex; align-items: center;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.ap-player.is-error .ap-track > :not(.ap-status) { visibility: hidden; }
+.ap-bar-wrap { flex: 1; cursor: pointer; padding: 8px 0; }
+.ap-bar-track { height: 2px; background: var(--border-md); border-radius: 1px; position: relative; }
+.ap-bar-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 1px;
+  position: absolute; top: 0; left: 0;
+}
+.ap-handle {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  position: absolute;
+  top: 50%; left: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: transform 0.1s;
+}
+.ap-bar-wrap:hover .ap-handle { transform: translate(-50%, -50%) scale(1.3); }
+.ap-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ap-speed {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-3);
+  background: none;
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius-pill);
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+  letter-spacing: 0.05em;
+  /* The pill keeps the width of its longest label, "1.25×" (the speeds cycle 1×, 1.25×, 1.5×, 2×: audio-player.js),
+     so a press never moves the seek bar or the total beside it. Five characters at 6.5px (10px mono plus its tracking),
+     16px of padding and 2px of border come to 50.5px; the shorter labels sit centred in it. */
+  min-width: 51px;
+}
+.ap-speed:hover { color: var(--text-1); border-color: var(--border-strong); }
+.ap-download {
+  color: var(--text-4);
+  display: flex; align-items: center;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.ap-download:hover { color: var(--text-1); }
+.ap-download svg { width: 14px; height: 14px; }
+
+/* ── Prose ──────────────────────────────────────────────────────────────── */
+.prose h2 { font-size: 28px; line-height: 1.2; margin: 52px 0 18px; } /* base.css's h2 sets the face */
+/* h3/h4 inherit Fraunces-roman size from base.css; prose just adds rhythm */
+.prose h3 { margin: 40px 0 16px; }
+.prose h4 { margin: 32px 0 12px; }
+/* First block sits flush under the header — no stacked dead space */
+.prose > :first-child { margin-top: 0; }
+.prose p {
+  font-size: 17px;
+  line-height: 1.7;
+  text-wrap: wrap;
+  color: var(--text-2);
+  margin-bottom: 22px;
+}
+.prose ol, .prose ul {
+  font-size: 17px;
+  line-height: 1.7;
+  text-wrap: wrap;
+  color: var(--text-2);
+  margin-bottom: 22px;
+  padding-left: 28px;
+}
+.prose li { margin-bottom: 8px; }
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 36px 0;
+  padding: 4px 24px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+/* A quote's text would be bare, but markdown wraps it in <p>, which the element
+   rule (base.css) and .prose p would set in the body face — it takes the quote's */
+.prose blockquote p { font: inherit; color: inherit; margin-bottom: 0.6em; }
+.prose blockquote > :last-child { margin-bottom: 0; }
+.prose hr { border: none; border-top: 1px dashed var(--border-md); margin: 44px 0; }
+/* A table wider than the column scrolls inside its own box instead of widening
+   the page (render-table.html wraps every markdown table). Not scoped to .prose:
+   the hook also wraps the tables in a tag, series or author page's description
+   (.list-desc, .term-desc) and in a journal note, outside it. The box is a named
+   region in the tab order (render-table.html). It scrolls, so it clips: 4px of padding
+   either side (taken back by its margins, so the table stays on the column) leaves room
+   for the ring of a link in the first or last column; none above or below, where other
+   rules set its margins (a first block, a journal note's spacing) and the table would
+   move. Its own ring stands 2px off its edge.
+
+   The table is plain: no box, hairline rules between the rows, the head in the
+   mono-caps voice of every label — set from the tokens, so it follows the skin.
+   The head's rule is a step stronger than the rows'; numbers line up in columns;
+   a column's alignment is Hugo's own inline style, which outranks these rules. */
+.table-wrap { overflow-x: auto; margin: 0 -4px 22px; padding: 0 4px; }
+.table-wrap:focus-visible { outline-offset: 2px; }
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.table-wrap th {
+  text-align: start;
+  vertical-align: bottom;
+  padding: 0 16px 10px 0;
+  border-bottom: 1px solid var(--border-md);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--table-head);
+}
+.table-wrap td {
+  vertical-align: top;
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+}
+.table-wrap tr:last-child td { border-bottom: 0; }
+.table-wrap :is(th, td):last-child { padding-right: 0; }
+/* Inline code. --accent would be under AA on this chip (3.97:1 on Neel, 4.41:1 on Taj),
+   so each skin sets --code-inline (skins.css). A callout's inline code takes the
+   callout's hue (callout.css). */
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: rgba(var(--tint-rgb), 0.07);
+  color: var(--code-inline);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+/* Code blocks — a surface-dark well, hairline, radius-sm, mono 12/1.7, with the
+   prose rhythm's bottom margin. Hugo wraps a
+   fence that names a language in <div class="highlight"><pre class="chroma">;
+   one without a language is a bare <pre>. Both land here. Line numbers in a
+   table ({linenos=table}, or Hugo's default on a site without the theme's
+   markup config) add a <div> between: it takes the well, the cells don't. */
+/* The well inside scrolls (the <pre>, or a line-number table's <div>), never this
+   wrapper: as a scroll box of its own it clipped the well's focus ring away. */
+.prose .highlight { margin: 0 0 22px; }
+.prose pre { margin: 0 0 22px; }
+.prose .highlight pre { margin: 0; }
+.prose pre,
+.prose .highlight > div {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-dark);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  /* on the <pre>, not the <code>: without the theme's markup config Hugo writes
+     its own colours inline on the <pre>, and the code must inherit those */
+  color: var(--text-2);
+}
+.prose td pre { padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+
+/* ── Code-copy — code-copy.js puts a button on each block: on Hugo's
+   .highlight wrapper, or on the .code-block it wraps a bare <pre> in (a fence with
+   no language). It sits in the well's top-right corner, outside the scrolling well,
+   which would clip it; the well keeps room for it at the end of a long line.
+   Always shown, and quiet: the code's muted grey on the well's own
+   ground, so it masks the code beneath; the accent and a check once copied. ── */
+.prose .highlight, .prose .code-block { position: relative; }
+.prose .code-block { margin: 0 0 22px; }
+.prose .code-block > pre { margin: 0; }
+/* room for the button (8px in, 30px wide) at the end of a long line, which can scroll
+   out from under it; a highlighted line's band still reaches the well's usual 18px */
+.prose .has-copy > :is(pre, div) { padding-right: 46px; }
+.prose .has-copy > pre .line.hl { margin-right: -28px; }   /* the well's own lines: not a line-number table's cells */
+.code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border-md);
+  border-radius: 7px;
+  background: var(--surface-dark);
+  color: var(--code-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.code-copy:hover { color: var(--text-1); border-color: var(--border-strong); }
+.code-copy svg { width: 15px; height: 15px; }
+.code-copy-done { display: none; }
+.code-copy.is-copied { color: var(--accent); border-color: var(--accent); }
+.code-copy.is-copied .code-copy-icon { display: none; }
+.code-copy.is-copied .code-copy-done { display: block; }
+@media print { .code-copy { display: none; } }
+.prose pre code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: inherit;
+  white-space: pre;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+/* Chroma token classes (markup.highlight.noClasses = false), mapped onto the
+   snippet colours: accent for keywords and tags, a muted grey for attributes.
+   Tokens only, so both skins work — the per-skin --code-* ones (skins.css),
+   which are Neel's --accent / --text-3 / --text-4 and, on Taj's light well,
+   darker ones that clear AA. */
+.chroma .k, .chroma .kc, .chroma .kd, .chroma .kn, .chroma .kp, .chroma .kr, .chroma .kt,
+.chroma .nt, .chroma .m, .chroma .mb, .chroma .mf, .chroma .mh, .chroma .mi, .chroma .mo, .chroma .il { color: var(--code-accent); }
+.chroma .na, .chroma .nb, .chroma .o, .chroma .ow { color: var(--code-muted); }
+.chroma .s, .chroma .s1, .chroma .s2, .chroma .sa, .chroma .sb, .chroma .sc, .chroma .sd,
+.chroma .se, .chroma .sh, .chroma .si, .chroma .sr, .chroma .ss, .chroma .sx, .chroma .dl { color: var(--text-1); }
+.chroma .c, .chroma .c1, .chroma .ch, .chroma .cm, .chroma .cp, .chroma .cpf, .chroma .cs { color: var(--code-muted); font-style: italic; }
+.chroma .hl { display: block; background: var(--accent-subtle); }
+.chroma .ln, .chroma .lnt { color: var(--code-ln); margin-right: 12px; -webkit-user-select: none; user-select: none; }
+
+.prose strong { color: var(--text-1); }
+.prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.prose a:hover { color: var(--accent-hover); }
+
+/* In-prose figures (render-image.html) — no card thumbs / cover heroes */
+.prose img { max-width: 100%; height: auto; }
+.prose-figure { margin: 36px 0; }
+.prose-figure img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-md);
+}
+.prose-figure figcaption {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--text-4);
+  line-height: 1.5;
+}
+
+/* ── "In this series" — sibling essays, at the foot before prev/next ─────── */
+.series-nav {
+  margin-top: 56px;
+  max-width: 720px;
+  padding: 20px 24px 6px;
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius-md);
+  background: rgba(var(--tint-rgb), 0.03);
+}
+.series-nav-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.series-nav-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: var(--label-spacing);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.series-nav-name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--text-1);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+.series-nav-name:hover { color: var(--accent); }
+.series-nav-list { list-style: none; margin: 0; padding: 0; }
+.series-nav-item {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px dashed var(--border);
+}
+.series-nav-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-4);
+  flex-shrink: 0;
+  min-width: 1.2em;
+  text-align: right;
+}
+.series-nav-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+a.series-nav-title:hover { color: var(--text-1); }
+.series-nav-item.is-current .series-nav-title,
+.series-nav-item.is-current .series-nav-num { color: var(--accent); }
+
+/* ── Prev / next cards ──────────────────────────────────────────────────── */
+.article-footer {
+  margin-top: 64px;
+  padding-top: 40px;
+  padding-right: calc(220px + 112px); /* clear where the TOC column sat */
+  border-top: 1px dashed var(--border-md);
+}
+.post-nav { display: flex; justify-content: space-between; align-items: stretch; gap: 12px; }
+/* Half the row each, the 12px gap between — so a lone card (the oldest essay has no
+   Previous, the newest no Next) keeps its half instead of stretching across the row,
+   as a plain flex: 1 1 0 would. */
+.post-nav-link {
+  flex: 0 1 calc(50% - 6px);
+  width: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(var(--tint-rgb), 0.03);
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.post-nav-link:hover { background: rgba(var(--tint-rgb), 0.07); border-color: var(--border-strong); }
+.post-nav-next { text-align: right; margin-left: auto; }   /* a lone Next keeps the right-hand half */
+.post-nav-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+.post-nav-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--text-1);
+  line-height: 1.3;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .article-body {
+    /* minmax(0, …): a plain 1fr track grows to its widest content, so one long
+       code line would push every essay wider than a phone screen */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "tocm" "prose";
+  }
+  .toc-sidebar { display: none; }
+  .toc-mobile {
+    display: block; grid-area: tocm; margin-bottom: 28px;
+    border: 1px solid var(--border-md); border-radius: var(--radius-md);
+    background: rgba(var(--tint-rgb), 0.03);   /* the prev/next cards' surface */
+  }
+  .article-footer { padding-right: 0; }
+}
+@media (max-width: 600px) {
+  .article-wrap { padding-top: 30px; }
+  .article-header { margin-bottom: 28px; }
+  .article-breadcrumb { margin-bottom: 18px; flex-wrap: wrap; }
+  .article-tags { margin-bottom: 14px; }
+  .article-h1 {
+    font-size: 31px;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    margin: 0 0 22px;
+  }
+  .article-standfirst { font-size: 18px; line-height: 1.5; margin-bottom: 22px; }
+  .article-meta { padding-top: 14px; }
+  /* The open Listen player takes a line of its own: below the date and the reading time, not
+     beside "2 MIN READ ·", where its 220px minimum left the seek bar 0–48px at 360–390px. On its own line the bar is 89px
+     at 360px, and the same at every speed (.ap-speed's pinned width). Closed, the player is display: none, so the Listen
+     button keeps its place in the line. */
+  .ap-player { flex-basis: 100%; }
+  .post-nav { flex-direction: column; }
+  .post-nav-next { text-align: left; margin-left: 0; }   /* stacked: the full row, as Previous */
+}

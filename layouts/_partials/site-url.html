@@ -1,0 +1,9 @@
+{{- /* site-url.html — a file path or URL from front matter or config (an audio
+       file, an avatar, the favicon), as an href. A URL — anything with a scheme,
+       or //host — passes through. A path resolves under the site's baseURL with
+       or without its leading slash: Hugo's relURL reads "/x" as the HOST root, so
+       on a site served from a subpath (https://example.org/blog/) it would drop
+       the /blog/. Returns a string. */ -}}
+{{- $url := . -}}
+{{- if not (or (hasPrefix . "//") (strings.Contains . ":")) }}{{ $url = strings.TrimPrefix "/" . | relURL }}{{ end -}}
+{{- return $url -}}

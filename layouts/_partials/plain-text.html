@@ -1,0 +1,10 @@
+{{- /* plain-text.html — a value as the plain text of a description (the context): its tags
+       stripped (plainify), each run of whitespace, newlines included, one space, and none left
+       at either end. A summary is HTML and ends with a newline, and so does a front-matter
+       block scalar ("description: |"); the cut at 160 characters is counted on the text as it
+       reads. Empty for an empty or unset value, so a source with nothing to say falls through
+       to the next on `default`. Returns HTML, as plainify does: the text keeps the entities
+       Hugo wrote into it (&rsquo;), which `truncate` would otherwise escape a second time. */ -}}
+{{- $text := "" -}}
+{{- with . }}{{ $text = . | plainify }}{{ end -}}
+{{- return (replaceRE `^ | $` "" (replaceRE `\s+` " " $text) | safeHTML) -}}

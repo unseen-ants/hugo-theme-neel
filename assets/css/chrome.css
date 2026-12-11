@@ -1,0 +1,258 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — shared chrome: page wrapper, editorial nav, section heads,
+   tag pills, meta line, card foot, footer, and the responsive
+   breakpoint ladder.
+   The body gutter texture lives in skins.css (per-skin).
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Page wrapper ─────────────────────────────────────────────── */
+.page { max-width: 1440px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: transparent; }
+
+/* ── Sticky nav header ────────────────────────────────────────── */
+/* Anchor jumps (the TOC, footnotes) land below the sticky header, at the
+   sticky TOC's own offset — without it a heading lands under the 64px bar. */
+html { scroll-padding-top: 88px; }
+.site-header {
+  /* the nav hugs the top of the page: no padding above it */
+  padding: 0 var(--page-x);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+}
+
+/* ── Editorial nav (shared across all pages) ──────────────────── */
+.nav-editorial-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--bg);
+}
+.nav-editorial-right { display: flex; align-items: center; gap: 28px; }
+.nav-editorial-brand {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--text-1);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+.nav-editorial-links {
+  display: flex; align-items: center; gap: 28px;
+  list-style: none; margin: 0; padding: 0;
+}
+.nav-editorial-links a {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+.nav-editorial-links a:hover,
+.nav-editorial-links a.active { color: var(--text-1); }
+.nav-editorial-cta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--accent);
+  text-decoration: none;
+  transition: opacity var(--transition-fast);
+}
+.nav-editorial-cta:hover { opacity: 0.75; }
+
+/* ── Mobile nav — hamburger + dropdown ────────────────────────── */
+.nav-burger {
+  display: none;
+  width: 38px; height: 38px;
+  flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.nav-burger span {
+  display: block;
+  width: 18px; height: 1.5px;
+  background: var(--text-2);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.nav-burger.open span:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+.nav-burger.open span:nth-child(2) { opacity: 0; }
+.nav-burger.open span:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
+
+.nav-mobile-menu {
+  display: none;
+  position: absolute;
+  top: 100%; left: 0; right: 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-drop);
+  padding: 4px var(--page-x) 12px;
+  z-index: 50;
+}
+.nav-mobile-menu.open { display: block; }
+.nav-mobile-menu a {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  text-decoration: none;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--border);
+  transition: color var(--transition-fast);
+}
+.nav-mobile-menu a:last-child { border-bottom: none; }
+.nav-mobile-menu a:hover,
+.nav-mobile-menu a.active { color: var(--text-1); }
+.nav-mobile-menu a.cta { color: var(--accent); }
+
+/* ── Section header ───────────────────────────────────────────── */
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 32px;
+}
+/* .section-head-title is an <h2>: base.css's h2 is exactly its type */
+.section-head-link {
+  font: var(--text-label-md);
+  font-family: var(--font-mono);
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+.section-head-link:hover { color: var(--text-1); }
+
+/* ── Tag pill (a .pill) ───────────────────────────────────────── */
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--text-label);
+  padding: 3px 10px;
+  background: rgba(var(--tint-rgb), 0.04);
+  white-space: nowrap;
+}
+a.tag-pill:hover { border-color: rgba(var(--tint-rgb), 0.45); background: rgba(var(--tint-rgb), 0.08); }
+
+/* ── Page enter animation ─────────────────────────────────────── */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.main-content { animation: pageIn 0.25s ease; }
+
+/* ── Footer ───────────────────────────────────────────────────── */
+.site-footer {
+  margin-top: auto;
+  padding: 40px var(--page-x);
+  border-top: 1px dashed var(--border-md);
+  background: var(--bg);
+}
+
+/* ── Motif band — .motif-strip: the skin's motif (meenakari
+   on Neel, jade jali on Taj) as a 120px full-width band above the footer,
+   faded into the ground top and bottom. The homepage always ends with it,
+   after the "Why…" colophon. Other pages show it only where their skin's
+   gutter texture shows nothing: ≤960px on both skins (the texture is
+   desktop-only), and on Neel up to 1060px too — its mask (skins.css)
+   is opaque out to calc(50% + 520px), so no meenakari shows until the page
+   is wider than 1040px. A media query counts a desktop scrollbar (15–17px)
+   and the mask doesn't, so that's a 1041px viewport without one and ~1057px
+   with one (Taj's ±382px gutters show from 766px). The band never sits
+   beside text. Where it shows it takes the footer's auto top margin (they
+   stay together at the bottom) and the footer drops its dashed rule. ── */
+.motif-strip {
+  display: none;
+  flex-shrink: 0;
+  width: 100%;
+  height: 120px;
+  margin-top: auto;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to bottom,
+      var(--bg) 0, transparent 28px,
+      transparent calc(100% - 28px), var(--bg) 100%),
+    var(--motif);
+  background-size: auto, 48px 48px;
+}
+body[data-kind="home"] .motif-strip { display: block; }
+body[data-kind="home"] .site-footer { margin-top: 0; border-top: none; }
+@media (max-width: 960px) {
+  .motif-strip { display: block; }
+  .site-footer { margin-top: 0; border-top: none; }
+}
+@media (max-width: 1060px) {
+  body[data-skin="neel"] .motif-strip { display: block; }
+  body[data-skin="neel"] .site-footer { margin-top: 0; border-top: none; }
+}
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-lg);
+}
+.footer-copy {
+  font: var(--text-label);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+.footer-links {
+  display: flex;
+  gap: var(--gap-lg);
+  font: var(--text-label-md);
+  font-family: var(--font-mono);
+  letter-spacing: var(--label-spacing-sm);
+  text-transform: uppercase;
+}
+.footer-links a {
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+.footer-links a:hover { color: var(--text-1); }
+
+/* ── Utility: mobile / desktop visibility ─────────────────────── */
+.mobile-only        { display: none; }
+.mobile-only-flex   { display: none; }
+
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  :root { --page-x: 24px; }
+}
+@media (max-width: 768px) {
+  .nav-editorial-links { display: none; }
+  .nav-editorial-cta   { display: none; }
+  .nav-burger          { display: flex; }
+}
+@media (min-width: 769px) {
+  .nav-mobile-menu { display: none !important; }
+}
+@media (max-width: 600px) {
+  :root { --page-x: 16px; }
+  .section-head-title { font-size: 32px; }
+  .footer-inner { flex-direction: column; gap: var(--gap); text-align: center; }
+  .footer-links { justify-content: center; }
+  .mobile-only      { display: block; }
+  .mobile-only-flex { display: flex; }
+  .desktop-only     { display: none !important; }
+}

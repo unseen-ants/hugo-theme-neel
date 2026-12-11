@@ -1,0 +1,15 @@
+# Neel — a standalone, editorial Hugo theme.
+name = "Neel"
+license = "MIT"
+licenselink = "https://github.com/unseen-ants/hugo-theme-neel/blob/main/LICENSE"
+description = "Editorial, typography-led Hugo theme — deep-indigo ground, terracotta accent, Fraunces-italic display. Two locked palettes (Neel / Taj) configurably assigned per section or page."
+homepage = "https://github.com/unseen-ants/hugo-theme-neel"
+demosite = "https://unseen-ants.github.io/hugo-theme-neel/"
+min_version = "0.158.0"
+
+tags = ["blog", "personal", "dark", "minimal", "editorial", "typography", "responsive"]
+features = ["responsive", "two skins", "tags and topics", "series", "multiple authors", "pagefind search", "table of contents", "audio player", "callouts", "code copy button", "seo", "open graph and twitter cards", "json-ld", "rss"]
+
+[author]
+  name = "Neel theme contributors"
+  homepage = "https://github.com/unseen-ants"

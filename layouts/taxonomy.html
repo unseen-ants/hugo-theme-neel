@@ -1,0 +1,32 @@
+{{- /* Taxonomy terms index (/tags/, /series/, and any taxonomy a site adds) — a
+       popularity-ordered list of term pills, each counting the essays its page
+       lists (term-essays.html); a term no essay carries is left out. /tags/ is
+       also where the masthead and topics-block link when a site has no /topics/
+       page, so it must stand on its own. Single terms render via tags/term.html
+       or term.html; authors get their own index (authors/taxonomy.html).
+
+       Lives at the layouts/ root (Hugo ≥ 0.146 structure). The "taxonomy.html
+       shadows term.html" trap was specific to the legacy _default/ directory. */ -}}
+{{ define "main" }}
+<div class="term-wrap">
+
+  <div class="term-eyebrow">{{ cond (eq .Data.Plural "series") (i18n "browseBySeries") (i18n "browseByTag") }}</div>
+  <h1 class="term-h1">{{ .Title }}</h1>
+  {{- with .Content }}<div class="term-desc">{{ . }}</div>{{ end -}}
+
+  {{- $terms := slice -}}
+  {{- range .Data.Terms.ByCount -}}
+    {{- $p := .Page -}}
+    {{- $n := len (partial "term-essays.html" $p) -}}
+    {{- if $n }}{{ $terms = $terms | append (dict "key" (printf "%07d %s" (sub 9999999 $n) (lower $p.LinkTitle)) "page" $p "n" $n) }}{{ end -}}
+  {{- end }}
+  <div class="tag-index">
+    {{- range sort $terms "key" }}
+    <a href="{{ .page.RelPermalink }}" class="pill tag-index-link">{{ .page.LinkTitle }} <span class="count">{{ .n }}</span></a>
+    {{- end }}
+  </div>
+
+  <a href="{{ (partialCached "essays.html" . site.Language.Lang).url }}" class="term-back">{{ i18n "allEssays" }}</a>
+
+</div>
+{{ end }}

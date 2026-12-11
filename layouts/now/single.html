@@ -1,0 +1,27 @@
+{{- /* Now page (nownownow.com convention) — "what I'm focused on now" with a
+       prominent last-updated stamp. Bespoke lightweight layout: a doc-style head
+       with the stamp foregrounded, then status blocks authored as H2 sections in
+       the markdown body and rendered through .prose (single.css). Routed via
+       `type: now` front matter (Hugo: type `now` + kind single → layouts/now/single.html).
+       Skin-independent: follows whichever palette the skin resolver (baseof.html) assigns. */ -}}
+{{ define "main" }}
+{{- $updated := .Lastmod -}}
+<article class="doc now-page">
+  <header class="now-head">
+    <div class="eyebrow now-eyebrow">{{ i18n "nowEyebrow" }}</div>
+    <h1 class="now-title">{{ .Title }}</h1>
+    {{- with .Params.standfirst }}<p class="standfirst now-standfirst">{{ . }}</p>{{ end -}}
+    {{- if not $updated.IsZero }}
+    <div class="now-stamp">
+      <span class="now-stamp-label">{{ i18n "nowUpdated" }}</span>
+      <time class="now-stamp-date" datetime="{{ $updated.Format "2006-01-02" }}">{{ $updated.Format "January 2, 2006" }}</time>
+    </div>
+    {{- end -}}
+  </header>
+  <div class="prose now-prose">
+    {{ .Content }}
+  </div>
+</article>
+{{ end }}
+
+{{ define "scripts" }}{{ partial "code-copy.html" . }}{{ end }}

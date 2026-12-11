@@ -1,0 +1,11 @@
+{{- /* footer.html — dashed top rule, copy left, text social links right. */ -}}
+{{- $brand := site.Params.brand | default site.Title -}}
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span class="footer-copy">© {{ now.Year }} · {{ $brand }}</span>
+    <div class="footer-links">
+      {{- partial "social-links.html" (dict "social" site.Params.social "keys" (slice "linkedin" "github")) }}
+      {{- with site.Home.OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}">RSS</a>{{ end }}
+    </div>
+  </div>
+</footer>

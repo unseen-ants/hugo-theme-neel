@@ -1,0 +1,32 @@
+{{- /* series-nav.html — the "In this series" block at the essay foot. Renders
+       only when the current essay carries a `series` term whose set has more than
+       one essay; lists the siblings in reading (chronological) order with the
+       current one marked — the essays the series page lists (term-essays.html),
+       so the numbering matches it. A post may belong to more than one series, so
+       this ranges over each. Placed before prev/next in _partials/essay.html. */ -}}
+{{- $cur := .RelPermalink -}}
+{{- with .GetTerms "series" }}
+  {{- range . }}
+  {{- $inSeries := (partial "term-essays.html" .).ByDate -}}
+  {{- if gt (len $inSeries) 1 }}
+  <nav class="series-nav" aria-label="{{ i18n "inThisSeries" }} — {{ .LinkTitle }}" data-pagefind-ignore>
+    <div class="series-nav-head">
+      <span class="series-nav-label">{{ i18n "inThisSeries" }}</span>
+      <a href="{{ .RelPermalink }}" class="series-nav-name">{{ .LinkTitle }}</a>
+    </div>
+    <ol class="series-nav-list">
+      {{- range $i, $p := $inSeries }}
+      <li class="series-nav-item{{ if eq $p.RelPermalink $cur }} is-current{{ end }}">
+        <span class="series-nav-num" aria-hidden="true">{{ add $i 1 }}</span>
+        {{- if eq $p.RelPermalink $cur }}
+        <span class="series-nav-title" aria-current="page">{{ $p.LinkTitle }}</span>
+        {{- else }}
+        <a href="{{ $p.RelPermalink }}" class="series-nav-title">{{ $p.LinkTitle }}</a>
+        {{- end }}
+      </li>
+      {{- end }}
+    </ol>
+  </nav>
+  {{- end }}
+  {{- end }}
+{{- end }}

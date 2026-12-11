@@ -1,0 +1,38 @@
+{{- /* 404 — the error page.
+       Top-level layout (kind "404") — it still defines into baseof, and build-time
+       queries (site.RegularPages, taxonomies) work here.
+
+       The CTA pair is a .btn-ghost and a .btn-text link: a filled primary button
+       would read as a second nav CTA on an error page. */ -}}
+
+{{- define "mainClass" }} error-main{{ end -}}
+
+{{ define "main" }}
+{{- /* Suggestion pills: the first five topics, as on the homepage (topics.html). */ -}}
+{{- $suggest := first 5 (partialCached "topics.html" . site.Language.Lang).items -}}
+
+<div class="error-content">
+
+  <div class="error-code"><span class="hl-box">404</span></div>
+  <h1 class="error-h2">{{ i18n "notFoundTitle" }}</h1>
+  <p class="error-desc">{{ i18n "notFoundDesc" }}</p>
+
+  <div class="error-actions">
+    <a href="{{ site.Home.RelPermalink }}" class="btn-ghost">{{ i18n "goHome" }}</a>
+    <a href="{{ (partialCached "essays.html" . site.Language.Lang).url }}" class="btn-text">{{ i18n "browseEssays" }}</a>
+  </div>
+
+  {{- /* The divider + label only earn their place when there is something to
+         suggest — a site with neither topics nor tags renders neither. */ -}}
+  {{- with $suggest }}
+  <div class="error-divider"></div>
+  <div class="error-suggest-label" id="error-suggest-label">{{ i18n "orTryATopic" }}</div>
+  <div class="error-suggest-links" role="navigation" aria-labelledby="error-suggest-label">
+    {{- range . }}
+    <a href="{{ .url }}" class="pill error-suggest-link">{{ .title }}</a>
+    {{- end }}
+  </div>
+  {{- end }}
+
+</div>
+{{ end }}

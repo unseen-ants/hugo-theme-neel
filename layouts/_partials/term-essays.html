@@ -1,0 +1,9 @@
+{{- /* term-essays.html — a taxonomy term page's essays (its regular pages in the
+       essay sections, essays.html), newest first. Tag, series and author pages
+       list exactly these, and every count and topic sub-group is taken from them,
+       so a tagged About page, a project, or a section page (one a `cascade` gave
+       the term, say) is never counted, listed or grouped as an essay. Kind, not
+       .RegularPages: on a term page Hugo builds .Pages and .RegularPages once,
+       from whichever a template asks for first. */ -}}
+{{- $essays := partialCached "essays.html" . site.Language.Lang -}}
+{{- return (where (where .Pages "Kind" "page") "Section" "in" $essays.sections).ByDate.Reverse -}}

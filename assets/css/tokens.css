@@ -1,0 +1,59 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — neutral design tokens (non-colour).
+   Colours live in skins.css, defined symmetrically per data-skin so
+   EITHER palette can be the global default. Everything here is shared.
+   ════════════════════════════════════════════════════════════════ */
+:root {
+  /* ── Spacing ─────────────────────────────────────────────────── */
+  --page-x:        80px;
+  --section-gap:   48px;
+  --card-pad-lg:   28px;
+  --card-pad:      20px;
+  --card-pad-sm:   16px;
+  --gap-xl:        40px;
+  --gap-lg:        32px;
+  --gap:           16px;
+  --gap-sm:        8px;
+  --gap-xs:        6px;
+
+  /* ── Radii ───────────────────────────────────────────────────── */
+  --radius-xl:     24px;
+  --radius-lg:     20px;
+  --radius-md:     14px;
+  --radius-sm:     10px;
+  --radius-pill:   999px;
+
+  /* ── Type families ───────────────────────────────────────────── */
+  --font-display:  'Fraunces', Georgia, serif;
+  --font-body:     'Inter Tight', system-ui, sans-serif;
+  --font-mono:     'JetBrains Mono', 'Courier New', monospace;
+
+  /* ── Display scale (Fraunces) ───────────────────────────────── */
+  --text-display:    400 62px/1.04 var(--font-display);
+  --text-display-sm: 400 48px/1.1  var(--font-display);
+  --text-h2:         400 48px/1.1  var(--font-display);
+  --text-h3:         400 26px/1.2  var(--font-display);
+  --text-h4:         400 22px/1.15 var(--font-display);
+  --text-standfirst: 400 22px/1.45 var(--font-display);
+
+  /* ── Body scale (Inter Tight) ───────────────────────────────── */
+  --text-body-lg:  400 17px/1.55 var(--font-body);
+  --text-body:     400 15px/1.6  var(--font-body);
+  --text-body-sm:  400 14px/1.65 var(--font-body);
+
+  /* ── Label / mono scale (JetBrains Mono) ────────────────────── */
+  --text-label:    400 9px/1.4  var(--font-mono);
+  --text-label-md: 400 11px/1.4 var(--font-mono);
+  --label-spacing:    0.18em;
+  --label-spacing-sm: 0.12em;
+
+  /* ── Grain — shared dark-card texture (.card-dark, either skin) ─ */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+
+  /* ── Text on --ink (dark on both skins) ─────────────────────── */
+  --on-ink:        #f0e8d8;
+
+  /* ── Transitions ─────────────────────────────────────────────── */
+  --transition-fast: 0.15s ease;
+  --transition:      0.2s ease;
+}

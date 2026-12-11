@@ -1,0 +1,5 @@
+{{- /* archive-essays.html — what an archive page (list.html) lists, newest first: every regular
+       page under the section, a nested section's included, never a sub-section's index page
+       (.RegularPagesRecursive, which the sidebar's "All" counts too). One definition for the
+       layout's "paginate" block and its "main", which must paginate the same collection. */ -}}
+{{- return .RegularPagesRecursive.ByDate.Reverse -}}

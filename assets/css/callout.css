@@ -1,0 +1,95 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — callouts: the callout shortcode and Hugo's blockquote alerts, one
+   component (_partials/callout.html). The types keep their semantic hues —
+   status, not brand — while the container takes the skin. So the box is the
+   theme's own parts: the blockquote's 3px rule, in the type's hue; a hairline
+   and a faint wash of that hue over the ground; the code wells' radius-sm; the
+   label in the mono-caps voice of every other label, a title after it in the
+   display face (as "In this series" names its series).
+
+   The hues are per skin, as "r, g, b" (skins.css); a neutral callout, for a
+   word that names no type, takes the skin's own tint. Unscoped: an alert
+   renders wherever markdown does — an essay, a generic page, a tag's
+   description, a journal note. Loaded after the page layers, so its element
+   rules outrank theirs (.prose p, .njw-entry-note p).
+   ════════════════════════════════════════════════════════════════ */
+.callout {
+  --callout: var(--callout-info);
+  /* the body face, whatever the callout sits in — a pull-quote's italic Fraunces too */
+  font-family: var(--font-body);
+  font-style: normal;
+  margin: 32px 0;
+  padding: 14px 20px 16px;
+  border: 1px solid rgba(var(--callout), 0.24);
+  border-left: 3px solid rgb(var(--callout));
+  border-radius: var(--radius-sm);
+  background: rgba(var(--callout), 0.06);
+}
+.callout-tip     { --callout: var(--callout-tip); }
+.callout-warning { --callout: var(--callout-warning); }
+.callout-danger  { --callout: var(--callout-danger); }
+.callout-note    { --callout: var(--callout-note); }
+.callout-neutral { --callout: var(--tint-rgb); border-left-color: var(--border-strong); }
+/* the prose's spacing, but not where nothing comes before or after it (a journal note);
+   in the prose (whose own first-child rule takes the top) the last one keeps it */
+.callout:first-child { margin-top: 0; }
+:not(.prose) > .callout:last-child { margin-bottom: 0; }
+
+/* the label, then the title on its baseline; they wrap as a pair on a phone */
+.callout-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+/* the label's text sits on the title's baseline; the icon centres on the text */
+.callout-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: var(--label-spacing);
+  text-transform: uppercase;
+  color: rgb(var(--callout));
+}
+.callout-neutral .callout-label { color: var(--text-2); }
+.callout-icon { width: 14px; height: 14px; flex-shrink: 0; align-self: center; }
+.callout-title {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--text-1);
+}
+.callout-head + .callout-body { margin-top: 8px; }
+
+/* the body: the prose's own blocks, a size down, in the callout's rhythm — over the
+   prose's rules, a pull-quote's (.prose blockquote p) among them */
+.callout .callout-body :is(p, ul, ol) {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text-2);
+  margin: 0 0 12px;
+}
+.callout-body li { margin-bottom: 4px; }
+.callout .callout-body > :first-child { margin-top: 0; }   /* a heading too */
+.callout .callout-body > :last-child { margin-bottom: 0; }
+/* a quotation inside a callout stays a pull-quote: its own face and spacing */
+.callout .callout-body blockquote p { font-size: inherit; line-height: inherit; margin-bottom: 0.6em; }
+.callout .callout-body blockquote > :last-child { margin-bottom: 0; }
+/* Links and inline code — in the title as in the body — take the callout's hue, which
+   clears AA on its wash: the accent doesn't (a link is 4.7:1 on Neel's indigo, 4.3:1 on
+   a callout's wash). Underlined, a link still reads as one; a neutral callout's hue is the
+   skin's own text colour, so the hover thickens the underline as well as lighting it.
+   A code block's <code> isn't inline code: it keeps the well's colours. */
+.callout :is(.callout-title, .callout-body) a { color: rgb(var(--callout)); }
+.callout :is(.callout-title, .callout-body) a:hover { color: var(--text-1); text-decoration-thickness: 2px; }
+.callout :is(.callout-title, .callout-body) code:not(pre > code) { color: rgb(var(--callout)); }
+
+@media (max-width: 600px) {
+  .callout { padding: 12px 16px 14px; }
+}
