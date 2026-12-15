@@ -1,11 +1,14 @@
 # Theme config. The real demonstration site lives in exampleSite/ (run Hugo from there).
 
 # The oldest Hugo the theme builds on: 0.158 introduced the language names it reads
-# (`locale`, `.Language.Locale`, `.Language.Direction`). A site building the theme
+# (`locale`, `.Language.Locale`, `.Language.Direction`), and from 0.161 Hugo writes a
+# date in a regional locale's own way (en-gb "31 March 2026": _partials/date.html),
+# where before it went by the language alone; 0.161.0 to 0.162.0 drop the month from
+# an en-gb medium date ("31  2026"), fixed in 0.162.1. A site building the theme
 # with an older Hugo gets a warning, and the Hugo themes site reads this key too.
 [module]
   [module.hugoVersion]
-    min = "0.158.0"
+    min = "0.162.1"
 
 # Markup defaults the theme relies on. Hugo does NOT merge a theme's [markup] into
 # a site by default, so a site only gets these if its own config opts in with

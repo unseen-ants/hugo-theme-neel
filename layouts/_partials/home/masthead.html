@@ -1,6 +1,6 @@
-{{- /* masthead.html — the masthead: identity + WHO / OFF THE CLOCK / FIND ME.
+{{- /* masthead.html — the masthead: identity + bio / OFF THE CLOCK / FIND ME.
        Receives (dict "class" "<visibility class>"). Rendered twice on the
-       homepage: inside the hero (desktop-only) and after topics (mobile-only).
+       homepage: inside the hero (desktop-only) and below the essays (masthead-below).
        Portrait = params.masthead.portrait, else a name-derived monogram. */ -}}
 {{- $class := .class | default "" -}}
 {{- $name := partial "author-param.html" site.Params.author | default site.Title -}}
@@ -9,13 +9,13 @@
 {{- $offClock := (partialCached "topics.html" . site.Language.Lang).url -}}
 {{- with $m.offClockURL }}{{ $offClock = partial "link-url.html" . }}{{ end -}}
 <div class="masthead {{ $class }}">
+  {{ partialCached "icons/inlay.svg" . }}
   <div class="masthead-id">
     <span class="masthead-name">{{ $name }}</span>
     {{ partial "avatar.html" (dict "name" $name "src" $m.portrait "class" "masthead-photo" "size" 56) }}
   </div>
   {{- with $m.who }}
   <div class="masthead-row">
-    <span class="masthead-label">{{ i18n "who" }}</span>
     <span class="masthead-who">{{ . }}</span>
   </div>
   {{- end }}
@@ -25,10 +25,10 @@
     <a href="{{ $offClock }}" class="masthead-link"><span>{{ $m.offClockText | default (i18n "offClock") }}</span><span class="arr">→</span></a>
   </div>
   {{- end }}
+  {{- with partial "social-links.html" (dict "social" site.Params.social "keys" (slice "email" "github" "linkedin")) }}
   <div class="masthead-row masthead-row--find">
     <span class="masthead-label">{{ i18n "findMe" }}</span>
-    <div class="masthead-find">
-      {{- partial "social-links.html" (dict "social" site.Params.social "keys" (slice "email" "github" "linkedin")) }}
-    </div>
+    <div class="masthead-find">{{ . }}</div>
   </div>
+  {{- end }}
 </div>

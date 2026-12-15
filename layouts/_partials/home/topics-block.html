@@ -1,5 +1,5 @@
 {{- /* topics-block.html — the homepage topics (topics.html: the tags essays list
-       first): desktop pills + the mobile rail. Renders nothing on a site with no
+       first): desktop pills. Renders nothing on a site with no
        tagged essays. */ -}}
 {{- $topics := partialCached "topics.html" . site.Language.Lang -}}
 {{- if $topics.items }}
@@ -15,12 +15,4 @@
     {{- range $topics.items }}<a href="{{ .url }}" class="pill topic-pill">{{ .title }}</a>{{ end }}
   </div>
 </section>
-
-<div class="mobile-topics-bar mobile-only-flex">
-  <span class="mobile-topics-lbl">{{ i18n "topics" }}</span>
-  {{- range $topics.items }}<a href="{{ .url }}" class="pill mobile-topic-pill">{{ .title }}</a>{{ end }}
-  {{- with $topics.url }}
-  <a href="{{ . }}" class="pill mobile-topic-pill mobile-topic-more">{{ i18n "allTopics" }}</a>
-  {{- end }}
-</div>
 {{- end }}

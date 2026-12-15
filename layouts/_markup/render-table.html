@@ -4,10 +4,10 @@
        through that hook, so putting one in a scroll box means carrying the whole
        template: a table wider than a phone scrolls inside .table-wrap
        (single.css) instead of widening the page. The markup inside the wrapper is
-       Hugo's, unchanged: byte for byte what a theme-less build writes on Hugo 0.158
-       to 0.161. From 0.162 Hugo's own hook indents with tabs, so there the markup
-       differs from a theme-less build's in whitespace alone, and the page renders
-       the same. fixture-sites.spec.js compares the two with whitespace flattened,
+       Hugo's, unchanged: byte for byte what a theme-less build wrote on Hugo 0.151
+       to 0.161. From 0.162 (the theme's floor is 0.162.1) Hugo's own hook indents
+       with tabs, so the markup differs from a theme-less build's in whitespace
+       alone, and the page renders the same. fixture-sites.spec.js compares the two with whitespace flattened,
        so a Hugo upgrade that changes the hook's tags or attributes shows up there.
        Table styling itself is single.css's.
 

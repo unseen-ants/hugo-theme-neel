@@ -14,7 +14,7 @@
     {{- if not $updated.IsZero }}
     <div class="now-stamp">
       <span class="now-stamp-label">{{ i18n "nowUpdated" }}</span>
-      <time class="now-stamp-date" datetime="{{ $updated.Format "2006-01-02" }}">{{ $updated.Format "January 2, 2006" }}</time>
+      <time class="now-stamp-date" datetime="{{ $updated.Format "2006-01-02" }}">{{ partial "date.html" (dict "t" $updated "style" "long") }}</time>
     </div>
     {{- end -}}
   </header>

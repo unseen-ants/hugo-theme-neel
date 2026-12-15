@@ -24,7 +24,7 @@
 .sidebar {
   grid-area: side;
   position: sticky;
-  top: 36px;
+  top: var(--sticky-offset);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -32,10 +32,10 @@
 }
 .sidebar-label {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--text-4);
+  color: var(--code-muted);
   padding: 0 10px;
   margin-bottom: 8px;
 }
@@ -45,7 +45,7 @@
   text-decoration: none;
   line-height: normal;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -63,13 +63,13 @@
   width: 100%;
 }
 .sidebar-filter:hover { color: var(--text-1); background: var(--border); }
-.sidebar-filter.active { color: var(--accent); }
+.sidebar-filter.active { color: var(--text-1); background: var(--accent-subtle); box-shadow: inset 2px 0 var(--accent); }
 .sidebar-filter .count {
-  font-size: 9px;
-  color: var(--text-4);
+  font-size: 10px;
+  color: var(--code-muted);
   letter-spacing: 0;
 }
-.sidebar-filter.active .count { color: var(--accent); opacity: 0.6; }
+.sidebar-filter.active .count { color: inherit; }
 
 /* ── Page header ─────────────────────────────────────────────── */
 /* The archive and the term/taxonomy pages share one page head: an accent
@@ -77,7 +77,7 @@
    only sizes it) and a short description. */
 .list-eyebrow, .term-eyebrow {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: var(--label-spacing);
   text-transform: uppercase;
   color: var(--accent);
@@ -157,10 +157,10 @@
 }
 .t-day {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-4);
+  color: var(--code-muted);
 }
 .timeline-spine {
   display: flex;
@@ -177,6 +177,13 @@
   flex-shrink: 0;
   position: relative;
   z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .t-dot { transition: box-shadow var(--transition), transform var(--transition); }
+  .timeline-item:is(:hover, :focus-within) .t-dot {
+    transform: scale(1.25);
+    box-shadow: 0 0 0 4px var(--accent-subtle);
+  }
 }
 .t-line {
   width: 1px;
@@ -217,7 +224,13 @@
   gap: 5px;
   flex-wrap: wrap;
 }
-.essay-tag { font-size: 8px; padding: 2px 9px; color: var(--text-4); white-space: nowrap; } /* a .pill */
+/* A pill keeps to one line while it fits, and wraps between words when it doesn't (a long word anywhere),
+   so a long tag never widens the page: at 320px "Site Reliability Engineering" pushed it to 340px and the
+   read cue off screen. */
+.essay-tag {
+  font-size: 10px; padding: 2px 9px; color: var(--code-muted); /* a .pill */
+  max-width: 100%; overflow-wrap: anywhere;
+}
 .essay-excerpt {
   font-family: var(--font-body);
   font-size: 14.5px;
@@ -242,7 +255,9 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  min-width: 0; /* it gives way to the read cue, which never shrinks */
 }
+.essay-tags { min-width: 0; }
 .essay-meta {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -302,10 +317,10 @@
 }
 .pag-info {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: var(--label-spacing-sm);
   text-transform: uppercase;
-  color: var(--text-4);
+  color: var(--code-muted);
 }
 
 /* ── Term page header (single tag) ───────────────────────────── */
@@ -347,8 +362,8 @@
   padding: 7px 14px;
 }
 .tag-index-link .count {
-  font-size: 9px;
-  color: var(--text-4);
+  font-size: 10px;
+  color: var(--code-muted);
   letter-spacing: 0;
 }
 

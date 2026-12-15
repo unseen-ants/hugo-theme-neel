@@ -76,7 +76,13 @@
 
       <h1 class="article-h1">{{ .Title }}</h1>
 
-      {{- with .Params.summary }}
+      {{- /* The standfirst is the essay's `summary` front matter, never the summary Hugo
+             writes from the body. Hugo 0.169.0 moved that field from .Params.summary to
+             .RawSummary and, from 0.172, warns on the old name (an error under
+             --panicOnWarning); the theme's floor is older, so it asks by version. */ -}}
+      {{- $standfirst := "" }}
+      {{- if ge hugo.Version "0.169.0" }}{{ $standfirst = .RawSummary }}{{ else }}{{ $standfirst = .Params.summary }}{{ end }}
+      {{- with $standfirst }}
       <p class="article-standfirst">{{ . }}</p>
       {{- end }}
 
@@ -96,7 +102,7 @@
         </span>
         {{- end }}
         <span class="article-meta-item">
-          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "date.html" (dict "t" .Date "style" "long") }}</time>
           <span class="article-meta-sep" aria-hidden="true">·</span>
         </span>
         <span class="article-meta-item">

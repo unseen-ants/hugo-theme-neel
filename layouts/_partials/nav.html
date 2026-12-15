@@ -13,16 +13,22 @@
 {{- range site.Menus.main -}}
   {{- $u := .URL | relLangURL -}}
   {{- with .Page }}{{ $u = .RelPermalink }}{{ end -}}
-  {{- $links = $links | append (dict "name" .Name "url" $u "active" (or (eq $cur $u) (and (ne $u $home) (hasPrefix $cur $u)))) -}}
+  {{- $current := "" -}}
+  {{- if eq $cur $u -}}
+    {{- $current = "page" -}}
+  {{- else if and (ne $u $home) (hasPrefix $cur $u) -}}
+    {{- $current = "location" -}}
+  {{- end -}}
+  {{- $links = $links | append (dict "name" .Name "url" $u "current" $current) -}}
 {{- end -}}
 {{- $rss := site.Home.OutputFormats.Get "rss" -}}
 <header class="site-header">
   <nav class="nav-editorial-bar">
-    <a href="{{ $home }}" class="nav-editorial-brand">{{ $brand }}</a>
+    <a href="{{ $home }}" class="nav-editorial-brand">{{ partialCached "icons/rosette.svg" . }}{{ $brand }}</a>
     <div class="nav-editorial-right">
       <ul class="nav-editorial-links">
         {{- range $links }}
-        <li><a href="{{ .url }}"{{ if .active }} class="active"{{ end }}>{{ .name }}</a></li>
+        <li><a href="{{ .url }}"{{ with .current }} class="active" aria-current="{{ . }}"{{ end }}>{{ .name }}</a></li>
         {{- end }}
       </ul>
       {{- with $rss }}
@@ -35,7 +41,7 @@
   </nav>
   <div class="nav-mobile-menu" id="nav-mobile-menu">
     {{- range $links }}
-    <a href="{{ .url }}"{{ if .active }} class="active"{{ end }}>{{ .name }}</a>
+    <a href="{{ .url }}"{{ with .current }} class="active" aria-current="{{ . }}"{{ end }}>{{ .name }}</a>
     {{- end }}
     {{- with $rss }}
     <a href="{{ .RelPermalink }}" class="cta">{{ i18n "subscribe" }}</a>

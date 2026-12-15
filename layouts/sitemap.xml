@@ -5,16 +5,12 @@
        is, since a sitemap that lists a page whose own robots tag says to stay away invites the
        crawler to it. It is no alternate language of another page either. Everything else, the
        order, the dates, the priorities and the whitespace, is Hugo's.
-       Hugo changed how it lists a page's alternate languages in v0.162.0, so this file holds
-       both shapes and picks one by `hugo.Version`: on each Hugo it is that Hugo's own template
-       with the one change above.
-         · from v0.162.0 a page's alternates are `.AllTranslations`: every language, the page
-           itself among them, in language order;
-         · in v0.158.0 to v0.161.1 they are `.Translations`, the other languages, and then the
-           page's own link last (the shape of v0.151.0 as well).
-       v0.162.0 and v0.162.1 also write a blank line ahead of the XML declaration, a bug fixed in
-       v0.163.0: this file does not copy it, so those two releases differ from Hugo's own by that
-       line. Both shapes write the language as `.Language.Locale`, as Hugo's own has since v0.158.0. */ -}}
+       It is the shape Hugo has written since v0.162.0, the theme's floor being v0.162.1: a page's
+       alternates are `.AllTranslations`, every language, the page itself among them, in language
+       order, each as `.Language.Locale`. (Before v0.162 Hugo looped `.Translations` and wrote the
+       page's own link last; this file held both shapes until the floor rose past it.)
+       v0.162.1 also writes a blank line ahead of the XML declaration, a bug fixed in v0.163.0:
+       this file does not copy it, so that release differs from Hugo's own by that line. */ -}}
 {{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -24,22 +20,12 @@
     <loc>{{ .Permalink }}</loc>{{ if not .Lastmod.IsZero }}
     <lastmod>{{ safeHTML ( .Lastmod.Format "2006-01-02T15:04:05-07:00" ) }}</lastmod>{{ end }}{{ with .Sitemap.ChangeFreq }}
     <changefreq>{{ . }}</changefreq>{{ end }}{{ if ge .Sitemap.Priority 0.0 }}
-    <priority>{{ .Sitemap.Priority }}</priority>{{ end }}{{ if .IsTranslated }}{{ if ge hugo.Version "0.162.0" }}{{ range .AllTranslations }}{{ if not (partial "noindex.html" .) }}
+    <priority>{{ .Sitemap.Priority }}</priority>{{ end }}{{ if .IsTranslated }}{{ range .AllTranslations }}{{ if not (partial "noindex.html" .) }}
     <xhtml:link
                 rel="alternate"
                 hreflang="{{ .Language.Locale }}"
                 href="{{ .Permalink }}"
-                />{{ end }}{{ end }}{{ else }}{{ range .Translations }}{{ if not (partial "noindex.html" .) }}
-    <xhtml:link
-                rel="alternate"
-                hreflang="{{ .Language.Locale }}"
-                href="{{ .Permalink }}"
-                />{{ end }}{{ end }}
-    <xhtml:link
-                rel="alternate"
-                hreflang="{{ .Language.Locale }}"
-                href="{{ .Permalink }}"
-                />{{ end }}{{ end }}
+                />{{ end }}{{ end }}{{ end }}
   </url>
     {{- end -}}
   {{ end }}

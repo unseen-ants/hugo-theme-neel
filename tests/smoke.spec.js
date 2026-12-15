@@ -18,6 +18,7 @@ const ROUTES = [
   '/authors/mira-castellan/',
   '/about/',
   '/now/',
+  '/start-here/', // the demo's reading guide: the hero's text link opens it
   '/not-just-work/',
   '/search/',
   '/404.html',

@@ -39,13 +39,7 @@
            percent-encodes it (x%2%22y). From v0.166.0 (Goldmark v1.8.6) an escape is a "%" and
            two hex digits, so its third character is always one and there is no such difference;
          · before Hugo v0.165.0, a data:image/svg+xml destination: Goldmark let it through
-           (v1.8.4 turned it away), and this writes it empty on every Hugo;
-         · on Hugo v0.158 and v0.159, `[a](javascript&#58;alert(1))`, `[a](&#106;avascript:alert(1))`,
-           `[a](javascript&colon;alert(1))` and the autolinks <javascript:alert(1)> and
-           <data:text/html;base64,PHNjcmlwdD4=>: Hugo's renderer checked the raw destination and
-           skipped autolinks until v0.160.0, so a theme-less build writes href="javascript:…"
-           for them, where this writes them empty on every Hugo. That is the safe direction, and
-           it stays.
+           (v1.8.4 turned it away), and this writes it empty on every Hugo.
        An autolink (<https://…>, a bare URL) comes through this hook too, its label raw:
        it's escaped here as Goldmark escapes it, and its destination is not read for
        backslash escapes or references, which Goldmark does not read there either.

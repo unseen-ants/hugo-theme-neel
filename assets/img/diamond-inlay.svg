@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="facet">
+      <path d="M3 3L45 45" stroke="#df8857" stroke-opacity=".48" stroke-width="1.55"/>
+      <path d="M0 11L4 15 8 15 33 40 33 44 37 48" stroke="#edbc76" stroke-opacity=".43" stroke-width="0.92"/>
+      <path d="M16.5 16.5L24 20.5 31.5 31.5 20.5 24Z" fill="#d2c6ae" fill-opacity=".64" stroke="#eab979" stroke-opacity=".48" stroke-width="0.98"/>
+      <path d="M21 21L27 27" stroke="#edbc76" stroke-opacity=".6" stroke-width="0.92"/>
+      <circle cx="9" cy="9" r="1.25" fill="#e3a263" fill-opacity=".54"/>
+      <circle cx="39" cy="39" r="1.25" fill="#e3a263" fill-opacity=".54"/>
+    </g>
+    <g id="joint">
+      <path d="M0 -8L3 -3 8 0 3 3 0 8 -3 3 -8 0 -3 -3Z" fill="#bc5f3d" fill-opacity=".26" stroke="#e5915c" stroke-opacity=".54"/>
+      <path d="M0 -3L3 0 0 3 -3 0Z" fill="#f4bc71" fill-opacity=".68"/>
+    </g>
+    <g id="bead">
+      <path d="M0 -5L5 0 0 5 -5 0Z" stroke="#df9f58" stroke-opacity=".34" stroke-width="0.98"/>
+      <circle r="1.65" fill="#e7ab60" fill-opacity=".57"/>
+    </g>
+  </defs>
+  <g transform="translate(48 48)">
+    <use href="#facet" y="-48"/>
+    <use href="#facet" y="-48" transform="rotate(90)"/>
+    <use href="#facet" y="-48" transform="rotate(180)"/>
+    <use href="#facet" y="-48" transform="rotate(270)"/>
+    <use href="#joint" y="-48"/><use href="#joint" y="48"/>
+    <use href="#joint" x="-48"/><use href="#joint" x="48"/>
+    <path d="M0 -13L4 -4 13 0 4 4 0 13 -4 4 -13 0 -4 -4Z" stroke="#e99462" stroke-opacity=".56" stroke-width="1.32" fill="#d57845" fill-opacity=".15"/>
+    <circle r="4.25" stroke="#e7ad66" stroke-opacity=".52" stroke-width="1.03"/>
+    <circle r="1.85" fill="#f2b668" fill-opacity=".68"/>
+    <path d="M-6 -6L-8 -8M6 6L8 8M6 -6L8 -8M-6 6L-8 8" stroke="#c8714a" stroke-opacity=".53" stroke-width="1.84"/>
+  </g>
+  <use href="#bead"/><use href="#bead" x="96"/><use href="#bead" y="96"/><use href="#bead" x="96" y="96"/>
+</svg>

@@ -1,0 +1,10 @@
+{{- $topics := partialCached "topics.html" . site.Language.Lang -}}
+{{- if $topics.items }}
+<div class="mobile-topics-bar mobile-only-flex">
+  <span class="mobile-topics-lbl">{{ i18n "topics" }}</span>
+  {{- range $topics.items }}<a href="{{ .url }}" class="pill mobile-topic-pill">{{ .title }}</a>{{ end }}
+  {{- with $topics.url }}
+  <a href="{{ . }}" class="pill mobile-topic-pill mobile-topic-more">{{ i18n "allTopics" }}</a>
+  {{- end }}
+</div>
+{{- end }}

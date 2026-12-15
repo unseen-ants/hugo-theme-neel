@@ -4,7 +4,7 @@ An editorial Hugo theme for essays and notes: a deep-indigo ground, a terracotta
 
 ![The Neel homepage: an italic headline on a deep-indigo ground with one word in terracotta, an identity card beside it and the start of the essay list below.](https://raw.githubusercontent.com/unseen-ants/hugo-theme-neel/main/images/screenshot.png)
 
-[Live demo](https://unseen-ants.github.io/hugo-theme-neel/). Requires Hugo 0.158.0 or newer.
+[Live demo](https://unseen-ants.github.io/hugo-theme-neel/). Requires Hugo 0.162.1 or newer.
 
 ## What you get
 
@@ -27,7 +27,7 @@ An editorial Hugo theme for essays and notes: a deep-indigo ground, a terracotta
 
 ## Quick start
 
-A new site with one essay, in six steps. You need [Hugo](https://gohugo.io/installation/) 0.158.0 or newer and [Git](https://git-scm.com/).
+A new site with one essay, in six steps. You need [Hugo](https://gohugo.io/installation/) 0.162.1 or newer and [Git](https://git-scm.com/).
 
 1. **Make a site and add the theme.**
 
@@ -98,7 +98,7 @@ From here: [Site configuration](#site-configuration-the-theme-relies-on) explain
 
 ## Install
 
-Neel needs Hugo 0.158.0 or newer. The standard build is enough: the theme uses no Sass and no image processing.
+Neel needs Hugo 0.162.1 or newer. The standard build is enough: the theme uses no Sass and no image processing.
 
 Add the theme in one of the two ways below, then set up your site as described under [Site configuration](#site-configuration-the-theme-relies-on).
 
@@ -233,11 +233,16 @@ The homepage is `content/_index.md`. Its hero comes from the front matter; the i
 headline: 'I write about <span class="hl">quiet</span> systems.'  # HTML allowed; .hl = accent word
 eyebrow: "Engineering · Leadership"
 standfirst: "A sentence or two under the headline."
-ctaPrimary: { text: "Start here →", url: "/posts/my-best-essay/" }  # a page path or a URL
-ctaText:    { text: "Browse all essays", url: "/posts/" }
+ctaPrimary: { text: "Browse all essays →", url: "/posts/" }
+# Optional, when you have a reading guide
+# ctaText: { text: "Start here", url: "/start-here/" }
 rationale:  { label: "Why I write here", body: ["A paragraph.", "Another."] }  # colophon
 ---
 ```
+
+When the primary button opens the archive, the Essays heading omits the duplicate archive link. The phone list keeps its link at the end. To offer a curated path as well, add a reading-guide page and point `ctaText` at it, as the demo does with `exampleSite/content/start-here/index.md`.
+
+Each homepage row shows the first tag as the topic. Readers can find the full set of tags on the essay. The author card sits beside the headline on desktop, below the essays on tablets and below the topic links on phones.
 
 An essay with `featured: true` is pinned to the top of the homepage list (one at a time unless you raise `params.featuredPostsCount`). A hero CTA's `url` links to that page's own URL when it names a page, so a subpath `baseURL` or a language prefix is kept.
 
@@ -245,7 +250,7 @@ The identity card takes its portrait and a line about you from `params.masthead`
 
 ```toml
 [params.masthead]
-  who = "One line about you."            # WHO row; hidden when unset
+  who = "One line about you."            # Biography, hidden when unset
   # portrait = "img/you.jpg"             # a site path or URL; else the monogram
   # offClockText = "Not just work"       # OFF THE CLOCK link: your Topics page
   # offClockURL = "/about/"              # (else /tags/) unless you set one; with
@@ -452,6 +457,8 @@ A page's skin is the first of these that applies:
 
 Any other value (`Taj` in capitals, a boolean, a list) is ignored, and the next step applies.
 
+On Neel, the texture is a meenakari inlay down the right-hand margin of any page but the homepage, on screens wider than 1060px (an essay in a right-to-left language has it down the left-hand margin). On narrower screens, and always on the homepage, a band of it closes the page above the footer. It never sits under text.
+
 On Taj, the jali texture frames whichever layout a page uses. Narrow pages (the [journal](#not-just-work-the-journal), generic pages, the 404) keep wide jali margins either side, as the Taj design has them; wide ones (essays, the archive, topics) get a slim frame in their side margins, on screens wider than 960px (below that the motif band above the footer carries the texture, as on Neel). Either way it never sits under text.
 
 ## Search (Pagefind)
@@ -527,6 +534,8 @@ copy works).
 
 **To add a language**, copy `themes/neel/i18n/en.toml` to `i18n/<language>.toml` in your site (`i18n/fr.toml`, `i18n/en-gb.toml`: the key is the one in your `languages` config, or your `defaultContentLanguage`) and translate the values. Copy the whole file and keep the `{{ .Count }}` in `essayCount`, `tableNumber` and `pageNumber`. For `en-gb` and the like a straight copy is all it takes.
 
+**Dates follow your locale.** The dates readers see (an essay's byline, the homepage list, the archive, "Last updated", the Now page, the journal's month) are written the way your language's locale writes them, with its own month names: `locale = "en-gb"` gives "31 March 2026" and "31 Mar", a German site "31. März 2026". The archive's short month labels are as long as they need to be to stay distinct, so a French site reads "juin" and "juil", not "jui" twice. With no `locale` set, an `en` site reads "March 31, 2026", as before. The machine-readable dates (`datetime=`, structured data, the feeds, the sitemap) are unchanged.
+
 **To change one English label**, add that one key to your site's `i18n/en.toml`: a site's own file wins over the theme's.
 
 **To silence the warning** (a site that overrides every template that reads the labels, say), name its ID, bare, in your site config:
@@ -551,7 +560,7 @@ This section is for a coding agent setting up or editing a site that uses Neel. 
 
 - The theme is configured only through the site's `hugo.toml` and through front matter. It reads no key that is not in the Configuration reference: do not invent one.
 - Never edit files under `themes/neel/`. To change a template, put a file of the same path in the site's `layouts/`. The one hook the theme provides is `layouts/_partials/head-end.html`, for extra `<head>` content.
-- Hugo must be 0.158.0 or newer. The standard build is enough.
+- Hugo must be 0.162.1 or newer. The standard build is enough.
 - The site config must have: `mainSections`, `[markup] _merge = "deep"`, the `tag`, `series` and `author` taxonomies, and a `main` menu whose entries use `pageRef`. Leave the home page's RSS output on.
 - A skin is `neel` or `taj`, lower case. Any other value is ignored.
 - An essay's topic is its first tag. There are no topic files to write: do not create `content/topics/<topic>.md`.
@@ -614,11 +623,11 @@ Where a key takes an image or an audio file, it takes a URL (anything with a sch
 
 ### The masthead
 
-The homepage's identity card, drawn once on a wide screen and once on a phone. Its name is `author` (see [Site identity](#site-identity)), and its FIND ME row lists `social.email`, `social.github` and `social.linkedin` (see [Navigation, footer and social links](#navigation-footer-and-social-links)).
+The homepage's identity card: beside the headline on a wide screen, below the essays on a tablet or a phone. Its name is `author` (see [Site identity](#site-identity)), and its FIND ME row lists `social.email`, `social.github` and `social.linkedin` (see [Navigation, footer and social links](#navigation-footer-and-social-links)); with none of them set, there is no FIND ME row.
 
 | Key | Where | Type | Default | What it does |
 |---|---|---|---|---|
-| `masthead.who` | `[params]` | string | none | The WHO row: one line about you. Hidden when unset. |
+| `masthead.who` | `[params]` | string | none | A short biography under your name. Hidden when unset. |
 | `masthead.portrait` | `[params]` | path or URL | the monogram | The portrait: a site path or a URL, not a page-bundle file. Without one the card shows a monogram, the first letter of `author`. |
 | `masthead.offClockText` | `[params]` | string | "Off the clock" | The text of the OFF THE CLOCK row's link. |
 | `masthead.offClockURL` | `[params]` | page path or URL | your Topics page, else `/tags/` | Where that link goes. With no topics and no URL set, there is no row. |

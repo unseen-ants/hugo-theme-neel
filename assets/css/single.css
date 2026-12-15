@@ -109,15 +109,15 @@
 .toc-sidebar {
   grid-area: toc;
   position: sticky;
-  top: 88px;
+  top: var(--sticky-offset);
   padding-top: 4px;
 }
 .toc-label {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--text-4);
+  color: var(--code-muted);
   margin-bottom: 14px;
 }
 /* Hugo's .TableOfContents: nav#TableOfContents > ul > li > a (+ a nested ul for
@@ -139,8 +139,8 @@
   color: var(--text-3);
   text-decoration: none;
   display: block;
-  padding: 4px 0 4px 12px;
-  border-left: 2px solid transparent;
+  padding: 6px 0 6px 12px;
+  border-left: 2px solid var(--border-md);
   transition: color 0.15s, border-color 0.15s;
 }
 #TableOfContents a:hover { color: var(--text-1); }
@@ -169,7 +169,7 @@
 }
 .toc-mobile-plus {             /* the colophon's .neel-plus (home.css) */
   display: inline-block; font-style: normal; color: var(--accent);
-  font-size: 14px; line-height: 1; transition: transform 0.28s ease;
+  font-size: 14px; line-height: 1;
 }
 .toc-mobile[open] .toc-mobile-plus { transform: rotate(45deg); }
 .toc-mobile-nav { padding: 2px 18px 12px; }   /* room for the rows' focus rings */
@@ -195,6 +195,7 @@
 .toc-mobile-nav a.active { color: var(--text-1); border-left-color: var(--accent); }
 /* the colophon's open/close, where supported and wanted */
 @media (prefers-reduced-motion: no-preference) {
+  .toc-mobile-plus { transition: transform 0.28s ease; }
   @supports (interpolate-size: allow-keywords) {
     .toc-mobile::details-content {
       block-size: 0; overflow: hidden;
@@ -612,8 +613,14 @@ a.series-nav-title:hover { color: var(--text-1); }
 .article-footer {
   margin-top: 64px;
   padding-top: 40px;
-  padding-right: calc(220px + 112px); /* clear where the TOC column sat */
+  padding-inline-end: calc(220px + 112px); /* clear where the TOC column sat (its left, right to left) */
   border-top: 1px dashed var(--border-md);
+}
+/* Neel from 1061px, where skins.css draws the essay inlay down the right edge: the rule
+   stops where the cards do (a margin, not padding, clears the TOC column), so it never
+   crosses the inlay — at 1440px it ran on to x=1360, and the inlay starts at 1264. */
+@media (min-width: 1061px) {
+  body[data-skin="neel"] .article-footer { margin-inline-end: calc(220px + 112px); padding-inline-end: 0; }
 }
 .post-nav { display: flex; justify-content: space-between; align-items: stretch; gap: 12px; }
 /* Half the row each, the 12px gap between — so a lone card (the oldest essay has no
@@ -665,7 +672,7 @@ a.series-nav-title:hover { color: var(--text-1); }
     border: 1px solid var(--border-md); border-radius: var(--radius-md);
     background: rgba(var(--tint-rgb), 0.03);   /* the prev/next cards' surface */
   }
-  .article-footer { padding-right: 0; }
+  .article-footer { padding-inline-end: 0; }
 }
 @media (max-width: 600px) {
   .article-wrap { padding-top: 30px; }

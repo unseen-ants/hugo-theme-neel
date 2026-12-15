@@ -1,0 +1,44 @@
+{{- /* date.html — a date as the site's locale writes it (public issue unseen-ants/hugo-theme-neel#2: the
+       layouts had been written in, so every site read "March 31, 2026"). Takes (dict "t" <time> "style" <name>);
+       returns a string. The styles:
+         long       Hugo's ":date_long"    en "March 31, 2026"   en-gb "31 March 2026"   de "31. März 2026"
+         medium     Hugo's ":date_medium"  en "Mar 31, 2026"     en-gb "31 Mar 2026"     de "31.03.2026"
+         monthDay   medium, its year cut   en "Mar 31"           en-gb "31 Mar"          de "31.03."
+         monthYear  "January 2006"         en "March 2026"                               de "März 2026"
+         month      the month, 3 letters   en "Mar"                                      de "Mär"
+                    or more where three would give two months one label: fr "juin" and "juil", not "jui" twice
+       Hugo writes these for the language's locale (`locale`, or `languageCode`), with the language's month names.
+       A regional locale such as en-gb counts from Hugo 0.161, and 0.161.0 to 0.162.0 drop its month from a medium
+       date ("31  2026"); the theme's floor is 0.162.1 for that reason.
+       The short month is cut from the long name because Hugo localises "January" but not "Jan"; the cut is as long
+       as it takes to tell it from the locale's other eleven (public PR review: French juin and juillet were both "jui"). Machine dates
+       (datetime=, JSON-LD, feeds, the sitemap) never come through here. */ -}}
+{{- $t := .t -}}
+{{- $style := .style -}}
+{{- $out := "" -}}
+{{- if eq $style "long" }}{{ $out = time.Format ":date_long" $t }}
+{{- else if eq $style "medium" }}{{ $out = time.Format ":date_medium" $t }}
+{{- else if eq $style "monthDay" }}
+  {{- /* the year and the separators beside it, wherever the locale puts it: ", 2026", " 2026", "2026/", "2026年" */}}
+  {{- $out = replaceRE (printf `[\s,]*%s[\s,./年-]*` (time.Format "2006" $t)) "" (time.Format ":date_medium" $t) | strings.TrimSpace }}
+{{- else if eq $style "monthYear" }}{{ $out = time.Format "January 2006" $t }}
+{{- else if eq $style "month" }}
+  {{- $name := time.Format "January" $t }}
+  {{- $others := slice }}
+  {{- range seq 12 }}
+    {{- $other := time.Format "January" (time.AsTime (printf "2000-%02d-15T12:00:00Z" .)) }}
+    {{- if ne $other $name }}{{ $others = $others | append $other }}{{ end }}
+  {{- end }}
+  {{- $out = $name }}
+  {{- $length := strings.RuneCount $name }}
+  {{- if gt $length 3 }}
+    {{- range $n := seq 3 $length }}
+      {{- $cut := substr $name 0 $n }}
+      {{- $clash := false }}
+      {{- range $others }}{{ if eq (substr . 0 $n) $cut }}{{ $clash = true }}{{ end }}{{ end }}
+      {{- if not $clash }}{{ $out = $cut }}{{ break }}{{ end }}
+    {{- end }}
+  {{- end }}
+{{- else }}{{ errorf "date.html: no date style %q" $style }}
+{{- end -}}
+{{- return $out -}}

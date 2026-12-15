@@ -11,7 +11,11 @@
 /* ── Sticky nav header ────────────────────────────────────────── */
 /* Anchor jumps (the TOC, footnotes) land below the sticky header, at the
    sticky TOC's own offset — without it a heading lands under the 64px bar. */
-html { scroll-padding-top: 88px; }
+html {
+  --header-height: 64px;
+  --sticky-offset: calc(var(--header-height) + 24px);
+  scroll-padding-top: var(--sticky-offset);
+}
 .site-header {
   /* the nav hugs the top of the page: no padding above it */
   padding: 0 var(--page-x);
@@ -26,26 +30,35 @@ html { scroll-padding-top: 88px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  height: var(--header-height);
   border-bottom: 1px solid var(--border-strong);
   background: var(--bg);
 }
 .nav-editorial-right { display: flex; align-items: center; gap: 28px; }
 .nav-editorial-brand {
+  display: inline-flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: 17px;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
   font-weight: 400;
   color: var(--text-1);
   text-decoration: none;
   letter-spacing: -0.01em;
 }
+.brand-mark { width: 28px; flex: none; color: var(--accent); }
 .nav-editorial-links {
   display: flex; align-items: center; gap: 28px;
   list-style: none; margin: 0; padding: 0;
 }
-.nav-editorial-links a {
+.nav-editorial-links a, .nav-editorial-cta {
+  position: relative;
+  display: inline-block;
+  padding: 10px 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -53,23 +66,36 @@ html { scroll-padding-top: 88px; }
   text-decoration: none;
   transition: color var(--transition-fast);
 }
+.nav-editorial-cta:hover,
 .nav-editorial-links a:hover,
 .nav-editorial-links a.active { color: var(--text-1); }
-.nav-editorial-cta {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--accent);
-  text-decoration: none;
-  transition: opacity var(--transition-fast);
+/* Keep ::before free for the expanded touch target. */
+.nav-editorial-links a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 4px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform var(--transition);
 }
-.nav-editorial-cta:hover { opacity: 0.75; }
+.nav-editorial-links a:is(.active, :hover, :focus-visible)::after { transform: scaleX(1); }
+/* The link opens the RSS feed. Keep the accent on the glyph alone. */
+.nav-editorial-cta::after, .nav-mobile-menu a.cta::after {
+  content: '';
+  display: inline-block;
+  vertical-align: -0.12em;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-start: 0.55em;
+  background: var(--accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='3' cy='13' r='1.6'/%3E%3Cpath d='M2 7a7 7 0 0 1 7 7M2 2a12 12 0 0 1 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 /* ── Mobile nav — hamburger + dropdown ────────────────────────── */
 .nav-burger {
   display: none;
+  flex-shrink: 0;
   width: 38px; height: 38px;
   flex-direction: column;
   align-items: center; justify-content: center;
@@ -93,6 +119,10 @@ html { scroll-padding-top: 88px; }
   display: none;
   position: absolute;
   top: 100%; left: 0; right: 0;
+  max-height: calc(100vh - var(--header-height));
+  max-height: calc(100dvh - var(--header-height));
+  scroll-padding-block: 6px; /* keep the keyboard focus ring inside the scroll area */
+  overflow-y: auto;
   background: var(--bg);
   border-bottom: 1px solid var(--border-strong);
   box-shadow: var(--shadow-drop);
@@ -115,7 +145,7 @@ html { scroll-padding-top: 88px; }
 .nav-mobile-menu a:last-child { border-bottom: none; }
 .nav-mobile-menu a:hover,
 .nav-mobile-menu a.active { color: var(--text-1); }
-.nav-mobile-menu a.cta { color: var(--accent); }
+.nav-mobile-menu a.active { box-shadow: inset 2px 0 var(--accent); padding-left: 14px; }
 
 /* ── Section header ───────────────────────────────────────────── */
 .section-head {
@@ -155,7 +185,36 @@ a.tag-pill:hover { border-color: rgba(var(--tint-rgb), 0.45); background: rgba(v
   from { opacity: 0; transform: translateY(5px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.main-content { animation: pageIn 0.25s ease; }
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-mobile-menu.open { animation: menuIn 180ms ease-out; }
+  .main-content { animation: pageIn 0.25s ease; }
+  .nav-editorial-brand:hover .brand-mark { transform: rotate(45deg); }
+  .brand-mark { transition: transform 0.45s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-editorial-links a::after, .nav-burger span { transition: none; }
+}
+
+/* A fine underline follows the read cue without moving the link. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.elist-read, .essay-read, .section-head-link)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -3px;
+    height: 1px;
+    background: var(--accent);
+    pointer-events: none;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 240ms ease-out;
+  }
+  .section-head-link { position: relative; }
+  :is(.elist-item, .timeline-item):is(:hover, :focus-within) :is(.elist-read, .essay-read)::after,
+  .section-head-link:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+}
 
 /* ── Footer ───────────────────────────────────────────────────── */
 .site-footer {
@@ -191,8 +250,35 @@ a.tag-pill:hover { border-color: rgba(var(--tint-rgb), 0.45); background: rgba(v
     var(--motif);
   background-size: auto, 48px 48px;
 }
+/* Neel's band is the essay margin's inlay: the tile at
+   the margin's 80/√2px under the same indigo wash, at the margin's outer 46%, so the
+   homepage's band and an essay's margin read as one treatment. Its top fade is 14px,
+   not 28px, so the lattice starts just under the colophon's pill. */
+body[data-skin="neel"] .motif-strip {
+  background-image:
+    linear-gradient(to bottom,
+      var(--bg) 0, transparent 14px,
+      transparent calc(100% - 28px), var(--bg) 100%),
+    linear-gradient(rgb(13 30 53 / 46%), rgb(13 30 53 / 46%)),
+    var(--motif);
+  background-size: auto, auto, 56.56854px 56.56854px;
+  background-position: 0 0, 0 0, center;
+}
 body[data-kind="home"] .motif-strip { display: block; }
 body[data-kind="home"] .site-footer { margin-top: 0; border-top: none; }
+/* On the homepage the band fades in as it scrolls into view, where motion is
+   welcome and the browser has scroll-driven animations; it is whole by the time
+   all of it is on screen. Elsewhere, or with motion reduced, it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    body[data-kind="home"] .motif-strip {
+      animation: motif-fade-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes motif-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 960px) {
   .motif-strip { display: block; }
   .site-footer { margin-top: 0; border-top: none; }
@@ -238,6 +324,9 @@ body[data-kind="home"] .site-footer { margin-top: 0; border-top: none; }
 /* ── Responsive ───────────────────────────────────────────────── */
 @media (max-width: 960px) {
   :root { --page-x: 24px; }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+  .nav-editorial-right, .nav-editorial-links { gap: 20px; }
 }
 @media (max-width: 768px) {
   .nav-editorial-links { display: none; }

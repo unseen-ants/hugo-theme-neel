@@ -1,15 +1,14 @@
 {{- /* essay-list-item.html (desktop) — receives (dict "page" P "featured" bool).
        Three columns: the date, the body, and a side column that holds the essay's
-       own tags and its read cue, right-aligned at the row's end.
+       topic and its read cue, right-aligned at the row's end.
        Featured: large italic title + excerpt + "Read essay →".
        Standard: small italic title + "→".
-       Every row lists all the essay's tags, as plain labels: the first, its topic,
-       in the accent. */ -}}
+       Only the first tag (the topic) appears on the homepage. */ -}}
 {{- $p := .page -}}
 {{- $featured := .featured -}}
 <article class="elist-item{{ if $featured }} elist-item--featured{{ end }}">
   <div class="elist-date">
-    <span class="elist-month">{{ $p.Date.Format "Jan 2" }}</span>
+    <span class="elist-month">{{ partial "date.html" (dict "t" $p.Date "style" "monthDay") }}</span>
     <span class="elist-year">{{ $p.Date.Format "2006" }}</span>
   </div>
   <div class="elist-body">
@@ -19,7 +18,7 @@
   </div>
   <div class="elist-side">
     {{- with $p.GetTerms "tags" }}
-    <div class="elist-tags">{{ range . }}<a href="{{ .RelPermalink }}" class="elist-tag">{{ .LinkTitle }}</a>{{ end }}</div>
+    <div class="elist-tags">{{ with index . 0 }}<a href="{{ .RelPermalink }}" class="elist-tag">{{ .LinkTitle }}</a>{{ end }}</div>
     {{- end }}
     <div class="elist-foot">
       <span>{{ $p.ReadingTime }} {{ i18n "minRead" }}</span>

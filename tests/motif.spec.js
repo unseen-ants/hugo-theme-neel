@@ -4,19 +4,22 @@ const { screenshot } = require('./screenshot');
 // The skin's motif: gutter texture on wide screens, a band above the footer
 // where the gutter texture shows nothing — ≤960px (the texture is
 // desktop-only), and on Neel ≤1060px. The homepage always ends with the band.
-const band = (page) => page.evaluate(() => {
+const band = (page) => page.evaluate(async () => {
   const s = document.querySelector('.motif-strip');
   const cs = getComputedStyle(s);
   const footer = document.querySelector('.site-footer');
+  const url = cs.backgroundImage.match(/url\("([^"]+)"\)/)[1];
+  const svg = await (await fetch(url)).text();
+  const tile = new DOMParser().parseFromString(svg, 'image/svg+xml');
   return {
     shown: cs.display !== 'none',
     height: s.getBoundingClientRect().height,
-    stroke: (cs.backgroundImage.match(/stroke='([^']+)'/) || [])[1],
+    stroke: tile.querySelector('[stroke]').getAttribute('stroke'),
     footerRule: getComputedStyle(footer).borderTopStyle,
     gap: Math.round(footer.getBoundingClientRect().top - s.getBoundingClientRect().bottom),
   };
 });
-const MEENAKARI = 'rgba(200,113,74,0.22)'; // Neel's terracotta diamonds
+const MEENAKARI = '#df8857'; // Neel's terracotta diamonds
 const JALI = 'rgba(63,122,99,0.20)';       // Taj's jade circles
 
 test.describe('motif band', () => {
@@ -32,6 +35,41 @@ test.describe('motif band', () => {
     });
   }
 
+  // The lattice sits close under the colophon's pill: the band follows the closed
+  // colophon's 4px, and its top fade is 14px, so the pill's foot is under 20px from where the tile shows.
+  for (const width of [1440, 390]) {
+    test(`the lattice starts just under the colophon's pill (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // no fade, so no transform on the colophon
+      await page.goto('/');
+      const gap = await page.evaluate(() => {
+        const fade = parseFloat(getComputedStyle(document.querySelector('.motif-strip')).backgroundImage.match(/rgba\(0, 0, 0, 0\) (\d+)px/)[1]);
+        return document.querySelector('.motif-strip').getBoundingClientRect().top + fade
+          - document.querySelector('.neel-trigger').getBoundingClientRect().bottom;
+      });
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(20);
+      // opened, the colophon's paragraphs keep their 28px clear of the band
+      await page.locator('.neel-rat').evaluate((d) => { d.open = true; });
+      await expect(page.locator('.neel-rationale')).toHaveCSS('padding-bottom', '28px');
+    });
+  }
+
+  // …and the colophon and band fade in as they scroll into view, where motion is welcome; with motion
+  // reduced they are simply there.
+  test('the colophon and the band fade in as they scroll into view, and not with motion reduced', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const opacity = () => page.evaluate(() =>
+      ['.neel-rationale', '.motif-strip'].map((s) => Number(getComputedStyle(document.querySelector(s)).opacity)));
+    await page.goto('/');
+    expect(await opacity(), 'below the fold, both are yet to fade in').toEqual([0, 0]);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(opacity).toEqual([1, 1]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    expect(await opacity()).toEqual([1, 1]);
+  });
+
   test('other pages keep the gutter texture on wide screens, no band', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/about/');
@@ -40,6 +78,30 @@ test.describe('motif band', () => {
     expect(b.footerRule).toBe('dashed');
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toContain('svg');
   });
+
+  // One motif on Neel: the gutters of the archive, a topic and a
+  // generic page draw the band's inlay tile, at the essay margin's density, and none of it lands under text.
+  for (const url of ['/posts/', '/tags/platform/', '/topics/', '/about/']) {
+    test(`Neel's gutter on ${url} is the band's inlay tile, clear of text (1440px)`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(url);
+      const { gutter, size, tile } = await page.evaluate(() => {
+        const cs = getComputedStyle(document.body);
+        const layers = cs.backgroundImage.split(/,\s*(?=url|linear-gradient|none)/);
+        return {
+          gutter: layers.pop(),
+          size: cs.backgroundSize.split(',').pop().trim(),
+          tile: getComputedStyle(document.querySelector('.motif-strip')).backgroundImage,
+        };
+      });
+      expect(gutter).toContain('diamond-inlay');
+      expect(tile).toContain(gutter.match(/url\("[^"]+"\)/)[0]);
+      expect(parseFloat(size)).toBeCloseTo(80 / Math.SQRT2, 3);
+      const m = await motifPixels(page);
+      expect(m.all).toBeGreaterThan(0);
+      expect(m.underText).toBe(0);
+    });
+  }
 
   test('Neel keeps the band until its gutter texture starts, scrollbar included (1060px); Taj hands over at 961px', async ({ page }) => {
     // Neel's gutter mask is opaque out to calc(50% + 520px) of the page:
@@ -116,6 +178,97 @@ async function motifPixels(page) {
     return { all, underText };
   }, { a: withMotif, b: without, boxes });
 }
+
+test('Neel\'s inlay tile keeps to the skin\'s warm palette: no teal', async ({ page }) => {
+  // The tile brought two teals into Neel (#4dd1bd on the facets, #57b7af round the centre). They are Neel's own
+  // cream (--text-2, #d2c6ae) and terracotta (--accent, #c8714a) now, and every colour in the tile is warm: its
+  // red at least its blue, which a teal or any cool hue fails.
+  await page.goto('/about/');
+  const colours = await page.evaluate(async () => {
+    const url = getComputedStyle(document.querySelector('.motif-strip')).backgroundImage.match(/url\("([^"]+)"\)/)[1];
+    return [...new Set((await (await fetch(url)).text()).match(/#[0-9a-f]{6}/gi))];
+  });
+  expect(colours).toEqual(expect.arrayContaining(['#d2c6ae', '#c8714a']));
+  for (const hex of colours) {
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    expect(r, `${hex} is warm`).toBeGreaterThanOrEqual(b);
+  }
+});
+
+test.describe('Neel essay inlay', () => {
+  for (const width of [1061, 1440]) {
+    // The band takes the margin's treatment, the tile at the same 80/√2px under
+    // the same indigo wash (the margin's outer 46%), so the two read as one.
+    test(`the margin and the footer band draw the tile alike, clear of text (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/posts/split-your-state-by-blast-radius/');
+      const [margin, footer] = await page.evaluate(() =>
+        [document.body, document.querySelector('.motif-strip')].map((el) => {
+          const cs = getComputedStyle(el);
+          return { size: parseFloat(cs.backgroundSize.split(',').pop()), image: cs.backgroundImage };
+        }));
+      expect(margin.size).toBeCloseTo(80 / Math.SQRT2, 3);
+      expect(footer.size).toBeCloseTo(margin.size, 3);
+      expect(footer.image).toContain('rgba(13, 30, 53, 0.46)');
+      expect(margin.image).toContain('rgba(13, 30, 53, 0.46)');
+      const m = await motifPixels(page);
+      expect(m.all).toBeGreaterThan(0);
+      expect(m.underText).toBe(0);
+    });
+  }
+
+  // The dashed rule above the previous/next cards ran to the page's right padding, across the
+  // inlay (to x=1360 at 1440px, where the inlay starts at 1264). The inlay is the rightmost --inlay-width
+  // of the page, clamp(64px, 100% - 1160px, 176px); the rule must end before it.
+  for (const width of [1061, 1300, 1440, 1600]) {
+    test(`the rule above the previous/next cards stops short of the inlay (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/posts/split-your-state-by-blast-radius/');
+      const { ruleRight, cardsRight, inlayLeft, style } = await page.evaluate(() => {
+        const footer = document.querySelector('.article-footer');
+        const vw = document.documentElement.clientWidth;
+        return {
+          ruleRight: footer.getBoundingClientRect().right,
+          cardsRight: document.querySelector('.post-nav').getBoundingClientRect().right,
+          inlayLeft: vw - Math.min(176, Math.max(64, vw - 1160)),
+          style: getComputedStyle(footer).borderTopStyle,
+        };
+      });
+      expect(style).toBe('dashed');
+      expect(ruleRight, 'the rule ends with the cards').toBeCloseTo(cardsRight, 0);
+      expect(ruleRight, 'the rule ends left of the inlay').toBeLessThan(inlayLeft);
+    });
+  }
+});
+
+// Right to left, the essay's grid is mirrored (its text runs to the page's right-hand 80px) while
+// the inlay stayed down the right edge, under 96px of text at 1440px. It goes down the left edge there, and the rule
+// above the previous/next cards keeps clear of the contents column on the left. The theme sets <html dir> from the
+// language's direction; the test sets it on the demo's essay.
+test.describe('Neel essay inlay, right to left', () => {
+  for (const width of [1061, 1440]) {
+    test(`the inlay goes down the left edge, clear of text (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/posts/split-your-state-by-blast-radius/');
+      await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+      const r = await page.evaluate(() => {
+        const footer = document.querySelector('.article-footer').getBoundingClientRect();
+        const cards = document.querySelector('.post-nav').getBoundingClientRect();
+        return {
+          position: getComputedStyle(document.body).backgroundPosition.split(',').pop().trim(),
+          ruleLeft: footer.left, cardsLeft: cards.left,
+          inlayRight: Math.min(176, Math.max(64, document.documentElement.clientWidth - 1160)),
+        };
+      });
+      expect(r.position, 'the tile from the left edge').toBe('0px 24px');
+      expect(r.ruleLeft, 'the rule ends with the cards').toBeCloseTo(r.cardsLeft, 0);
+      expect(r.ruleLeft, 'the rule ends right of the inlay').toBeGreaterThan(r.inlayRight);
+      const m = await motifPixels(page);
+      expect(m.all).toBeGreaterThan(0);
+      expect(m.underText).toBe(0);
+    });
+  }
+});
 
 test.describe('Taj jali frames the layout it is on', () => {
   // Taj's journal is a narrow page (a 764px clear column); a site can put any

@@ -1,6 +1,8 @@
 {{- /* hero.html — left column (eyebrow, headline, standfirst, dual CTA) +
-       the masthead as the hero's right grid column (desktop/tablet).
-       Receives the home Page (.). The headline may contain <em> / <span class="hl">. */ -}}
+       the masthead as the hero's right grid column (desktop).
+       Receives the home Page (.). The headline may contain <em> / <span class="hl">.
+       .hero-ctas is trimmed to nothing when neither button is set, so home.css's
+       .hero-ctas:empty matches (Chromium's :empty ignores no whitespace). */ -}}
 {{- $p := .Params -}}
 <section class="hero">
   <div>
@@ -9,7 +11,7 @@
     {{- with $p.standfirst }}<p class="hero-standfirst">{{ . }}</p>{{ end }}
     <div class="hero-ctas">
       {{- with $p.ctaPrimary }}<a href="{{ partial "link-url.html" .url }}" class="hero-cta-primary">{{ .text }}</a>{{ end }}
-      {{- with $p.ctaText }}<a href="{{ partial "link-url.html" .url }}" class="hero-cta-text">{{ .text }}</a>{{ end }}
+      {{- with $p.ctaText }}<a href="{{ partial "link-url.html" .url }}" class="hero-cta-text">{{ .text }}</a>{{ end -}}
     </div>
   </div>
   {{ partial "home/masthead.html" (dict "class" "desktop-only") }}

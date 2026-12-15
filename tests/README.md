@@ -13,7 +13,7 @@ npm test                         # runs the suite (auto-starts hugo server on :1
 ```
 
 `npm run report` opens the HTML report; `npm run test:ui` opens the interactive runner.
-Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the theme builds with, 0.158.0 or newer).
+Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the theme builds with, 0.162.1 or newer).
 
 - `HUGO_TEST_PORT` — the server's port (default 1314). Outside CI, a server already listening
   there is reused as is, so stop any other `hugo server` on that port first.
@@ -21,8 +21,8 @@ Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the the
   `hugo`). The browser suite's server still runs the `hugo` on PATH. The spec also reads this Hugo's
   version (`hugoAtLeast`, which ranks a `-DEV` build below its release, as Hugo's `ge` does): the
   tests that compare the theme's copies of Hugo's own markup with a theme-less build hold the shape
-  of the Hugo in use (the link escaping changed in 0.166, an SVG data URL in 0.165, the sitemap's
-  alternates in 0.162), so the suite passes on the floor, 0.158.0, and on 0.168.0, and `HUGO_BIN`
+  of the Hugo in use (the link escaping changed in 0.166, an SVG data URL in 0.165, a sitemap's blank
+  line in 0.163), so the suite passes on the floor, 0.162.1, and on 0.168.0, and `HUGO_BIN`
   and the PATH `hugo` should be one version.
 - `NEEL_CHROMIUM_PATH` — a pre-installed Chromium, where `playwright install` isn't available.
 
@@ -31,12 +31,13 @@ Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the the
 | Spec | Asserts |
 |------|---------|
 | `smoke.spec.js` | every key route (an essay included) is 200 with no JS errors; no Google-font / `localStorage` leakage |
-| `home.spec.js` | whole-card hit areas: the homepage essay list on desktop (the pinned card too; the tag pills stay links of their own; a hover anywhere lights the title), the `/topics/` cards (the sub-group pills stay links) and the phone list; plus the phone list's own markup (`<h3>` titles at an `<h4>`'s metrics, no inline style, "View all" under ≤600) |
+| `home.spec.js` | whole-card hit areas: the homepage essay list on desktop (the pinned card too; the tag pills stay links of their own; a hover anywhere lights the title), the `/topics/` cards (the sub-group pills stay links) and the phone list; plus the phone list's own markup (`<h3>` titles at an `<h4>`'s metrics, no inline style, "View all" under ≤600); the row's side column (its topic alone, the page's width); the hero's actions (the archive, no duplicate heading link, the reading guide, the primary button's hover with motion off); where the author card sits at each width |
+| `nav.spec.js` | the nav marks the current page (`aria-current` `page`) and an essay's section (`location`), in the bar and the phone menu; the phone menu in landscape: focus moves into it, Escape hands it back to the burger, the last link scrolls into view, and Tab past it closes the menu |
 | `topics.spec.js` | `/topics/` cards (one per topic: an essay's first tag), the dark first card, pluralised counts, sub-group links, the ≤700px breakpoint |
 | `topic-page.spec.js` | a topic's page is its tag page: eyebrow, title/description from the tag's page, timeline, sidebar mark, back-link; a non-topic tag page |
 | `term-pages.spec.js` | **regression:** `/tags/<term>/` renders the essay timeline (not the terms index); `/tags/` lists every tag with its page's count |
 | `archive.spec.js` | the topics sidebar: links to each topic's tag page, the current entry marked, counts that match each page; and where it sits: under the page head below 961px with the DOM, painted and Tab order agreeing, beside it (and sticky) on desktop |
-| `motif.spec.js` | the motif band: the homepage ends with it after the "Why…" colophon; below 961px (1061px on Neel) every page does, in its skin's motif; wide screens keep the gutter texture; Taj's jali frames the layout, never under text, and wide layouts show none below 961px (pixel-checked) |
+| `motif.spec.js` | the motif band: the homepage ends with it after the "Why…" colophon; below 961px (1061px on Neel) every page does, in its skin's motif; wide screens keep the gutter texture; the homepage's lattice sits just under the colophon's pill, and both fade in on scroll; on a Neel essay from 1061px the inlay keeps to the margin, drawn as the band draws it, and the rule above the previous/next cards stops short of it; Taj's jali frames the layout, never under text, and wide layouts show none below 961px (pixel-checked) |
 | `single.spec.js` | essay chrome: breadcrumb, tags, title, standfirst, meta, TOC + scroll-spy, the ≤960px "On this page" box (closed by default, 44px rows, the same links, one landmark, anchor jumps below the sticky header), reading progress, figures, code wells, prev/next, the Listen player (its focus, the play and speed buttons' names, its four speeds and the speed pill's one width, its own line on a phone with a seek bar of 80px or more and its place in the row above 600px, the error line, `listenDuration` in the server HTML), the meta line at phone widths (no wrapped line opens with a `·`) |
 | `now.spec.js` | the generic page (About), the Now page, Taj on a generic page, phone gutters, the standfirst's phone size and wrap |
 | `series.spec.js` | series term page and index, the "In this series" block |

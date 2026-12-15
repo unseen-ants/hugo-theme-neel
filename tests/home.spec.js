@@ -82,10 +82,60 @@ test.describe('homepage — essay list (desktop)', () => {
   });
 });
 
-// Each row ends in a side column that holds the essay's own tags and its read cue (owner decision
-// 2026-12-11; the mock sets the tags as pills above the title and the read cue under it, which left
-// the right-hand 45% of a wide row empty). Every row lists all its tags, the pinned one and the rest
-// alike, as plain labels: the first, the essay's topic, in the accent.
+test('the primary action leads to the archive without a duplicate heading link; the text link opens the reading guide', async ({ page }) => {
+  await page.goto('/');
+  const browse = page.locator('.hero-cta-primary');
+  await expect(browse).toHaveText('Browse all essays →');
+  await expect(browse).toHaveAttribute('href', '/posts/');
+  await expect(page.locator('.essays-section .section-head-link')).toHaveCount(0);
+  await expect(page.locator('.mobile-viewall')).toHaveAttribute('href', '/posts/');
+  // the demo's reading guide is linked from the hero, so it is no orphan
+  const guide = page.locator('.hero-cta-text');
+  await expect(guide).toHaveText('Start here');
+  await expect(guide).toHaveAttribute('href', '/start-here/');
+  await guide.click();
+  await expect(page).toHaveURL(/\/start-here\/$/);
+  await expect(page.locator('h1')).toHaveText('Start here');
+});
+
+test('the primary hero button answers a hover with motion off as well as on', async ({ page }) => {
+  // The hover was only a 2px lift, which prefers-reduced-motion turns off, so those readers
+  // saw no change at all. The mock's own opacity hover now holds in both cases; the lift is extra.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const [reducedMotion, lifted] of [['reduce', false], ['no-preference', true]]) {
+    await page.emulateMedia({ reducedMotion });
+    await page.mouse.move(0, 0); // off the button: the last pass's hover would otherwise survive the reload
+    await page.goto('/');
+    const button = page.locator('.hero-cta-primary');
+    await expect(button).toHaveCSS('opacity', '1');
+    await button.hover();
+    await expect(button, `${reducedMotion}: the hover dims the button`).toHaveCSS('opacity', '0.88');
+    const transform = await button.evaluate((el) => getComputedStyle(el).transform);
+    expect(transform !== 'none', `${reducedMotion}: the button ${lifted ? 'lifts' : 'stays put'}`).toBe(lifted);
+  }
+});
+
+test('the author card follows the essays on tablets and the topics on phones', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (const width of [961, 960, 768, 601, 600, 390]) {
+    await page.setViewportSize({ width, height: 1024 });
+    const card = page.locator('.masthead:visible');
+    await expect(card).toHaveCount(1);
+    const author = await card.boundingBox();
+    const essays = await page.locator('.essays-section:visible, .mobile-essays:visible').boundingBox();
+    const topics = await page.locator('.topics-section:visible, .mobile-topics-bar:visible').boundingBox();
+    if (width > 960) expect(author.y).toBeLessThan(essays.y);
+    else if (width > 600) {
+      expect(author.y).toBeGreaterThanOrEqual(essays.y + essays.height);
+      expect(author.y + author.height).toBeLessThanOrEqual(topics.y);
+    } else {
+      expect(author.y).toBeGreaterThanOrEqual(topics.y + topics.height);
+      await expect(page.locator('.mobile-lead-topic')).toHaveText('DevOps');
+    }
+  }
+});
+
 test.describe('homepage — the row\'s side column (desktop)', () => {
   test.beforeEach(async ({ page }) => { await page.goto('/'); });
 
@@ -110,25 +160,18 @@ test.describe('homepage — the row\'s side column (desktop)', () => {
     }
   });
 
-  test('a row lists all its tags as plain labels: the topic first, in the accent', async ({ page }) => {
-    // the demo's essays carry two tags each, so a standard row shows more than its topic
-    const regular = page.locator('.essays-section .elist-item').nth(1);
-    await expect(regular.locator('.elist-pinned-label')).toHaveCount(0);
-    const tags = regular.locator('.elist-tag');
-    expect(await tags.count()).toBeGreaterThan(1);
-    await expect(tags.first()).toHaveCSS('color', ACCENT);
-    await expect(tags.nth(1)).not.toHaveCSS('color', ACCENT);
-    for (const tag of await tags.all()) {
-      await expect(tag).toHaveCSS('border-top-width', '0px'); // no pill: no outline, no fill
-      await expect(tag).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(tag).not.toHaveClass(/pill/);
+  test('rows show only the primary topic, while essays keep every tag', async ({ page }) => {
+    for (const row of await page.locator('.essays-section .elist-item').all()) {
+      const topic = row.locator('.elist-tag');
+      await expect(topic).toHaveCount(1);
+      await expect(topic).toHaveCSS('color', ACCENT);
+      await expect(topic).toHaveCSS('border-top-width', '0px');
+      await expect(topic).not.toHaveClass(/pill/);
+      expect((await topic.boundingBox()).height).toBeGreaterThanOrEqual(24);
     }
-    // stacked, one to a line; each a 24px target of its own (WCAG 2.5.8), as they open different pages
-    const boxes = await tags.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; }));
-    for (const [n, box] of boxes.entries()) {
-      expect(box.height, `tag ${n + 1} is at least 24px tall`).toBeGreaterThanOrEqual(24);
-      if (n) expect(box.top, `tag ${n + 1} starts where tag ${n} ends, or below`).toBeGreaterThanOrEqual(boxes[n - 1].bottom - 0.01);
-    }
+    await expect(page.locator('.elist-item--featured .elist-tag')).toHaveAttribute('href', '/tags/devops/');
+    await page.locator('.elist-title').first().click();
+    await expect(page.locator('.article-tags .tag-pill')).toHaveCount(2);
   });
 
   test('the side column never widens the page, down to the narrowest desktop', async ({ page }) => {
@@ -231,6 +274,12 @@ test.describe('homepage — phone essay list (390px)', () => {
   });
 
   // The "View all" declarations sit under the ≤600 query: nothing changes here…
+  test('the pinned title is roman at 23px, as the mock has it and as the other titles are', async ({ page }) => {
+    await expect(page.locator('.mobile-lead-title')).toHaveCSS('font-style', 'normal');
+    await expect(page.locator('.mobile-lead-title')).toHaveCSS('font-size', '23px');
+    await expect(page.locator('.mobile-div-title').first()).toHaveCSS('font-style', 'normal');
+  });
+
   test('"View all" keeps its look on a phone', async ({ page }) => {
     const all = page.locator('.mobile-viewall');
     await expect(all).toHaveCSS('display', 'flex');
@@ -266,6 +315,7 @@ test.describe('homepage — the colophon', () => {
       textAlign: getComputedStyle(ps[0]).textAlign,
       padding: [cs.paddingTop, cs.paddingBottom],
       bodyTop: getComputedStyle(aside.querySelector('.neel-rat-body')).paddingTop,
+      rhythm: [getComputedStyle(ps[0]).lineHeight, getComputedStyle(ps[0]).marginBottom],
       pill: [Math.round(trigger.getBoundingClientRect().height), getComputedStyle(trigger).borderTopColor],
     };
   });
@@ -285,7 +335,66 @@ test.describe('homepage — the colophon', () => {
       // the rhythm and pill: 24px above, 20px before the text, 28px below; a 26px pill on a 0.18 hairline
       expect(g.padding).toEqual(['24px', '28px']);
       expect(g.bodyTop).toBe('20px');
+      // the paragraphs read as one block (unseen-ants/hugo-theme-neel#1): 13px at 1.5, 6px apart, not 1.7 and 10px
+      expect(g.rhythm).toEqual(['19.5px', '6px']);
       expect(g.pill).toEqual([26, 'rgba(240, 232, 216, 0.18)']);
+    });
+  }
+
+  // The Topics band closes 40px above the colophon, not the mock's 80px, so the last
+  // row of topic pills sits 64px over the colophon's pill (its 24px included), as the lattice sits close under it.
+  for (const width of [1940, 1440, 961]) {
+    test(`the colophon's pill sits 64px under the last row of topics (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // no fade, so no transform on the colophon
+      await page.goto('/');
+      const gap = await page.evaluate(() => {
+        const pills = [...document.querySelectorAll('.topics-section .topic-pill')];
+        const last = Math.max(...pills.map((p) => p.getBoundingClientRect().bottom));
+        return document.querySelector('.neel-trigger').getBoundingClientRect().top - last;
+      });
+      expect(gap).toBeCloseTo(64, 0);
+    });
+  }
+
+  // The fade measured the whole aside, so opening the colophon with its pill just on screen made
+  // the aside taller, rewound the fade and left the text at a third of its opacity (0.33 at 390x800). The fade
+  // follows the pill now, which keeps its height.
+  for (const [width, height] of [[390, 800], [1440, 900]]) {
+    test(`opened with its pill at the foot of the screen, the colophon stays whole (${width}x${height})`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('/');
+      const opacity = () => page.evaluate(() => Number(getComputedStyle(document.querySelector('.neel-rationale')).opacity));
+      const frames = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      // The pill (the summary, the fade's timeline) wholly on screen, its foot 4px above the screen's.
+      const pillInView = () => page.evaluate(() => {
+        const r = document.querySelector('.neel-rat > summary').getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight;
+      });
+      // Fonts and layout settle first, so nothing above the colophon moves it after it is placed.
+      await page.evaluate(() => document.fonts.ready);
+      await frames();
+      await page.evaluate(() => {
+        const pill = document.querySelector('.neel-rat > summary').getBoundingClientRect();
+        window.scrollTo(0, scrollY + pill.bottom - innerHeight + 4);
+      });
+      await frames();
+      expect(await pillInView(), 'the pill is on screen before it opens').toBe(true);
+      await expect.poll(opacity, { timeout: 2000 }).toBe(1);
+      // A click at the pill, as a reader's: locator.click()'s own checks first scroll the page now and then (to put
+      // the pill's foot on the screen's, 0.4px over it), which leaves the fade a hair short of whole for a reason
+      // that is the test's, not the page's.
+      const box = await page.locator('.neel-trigger').boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator('.neel-rat')).toHaveJSProperty('open', true);
+      // the opening (a 0.32s transition, where the browser has one) runs to its end
+      await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))));
+      await frames();
+      expect(await page.evaluate(() => document.querySelector('.neel-rat-body').getBoundingClientRect().height)).toBeGreaterThan(0);
+      expect(await pillInView(), 'the pill stays on screen as it opens').toBe(true);
+      await expect.poll(opacity, { timeout: 2000 }).toBe(1);
     });
   }
 

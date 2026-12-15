@@ -6,9 +6,12 @@
        They join with ", " and the result is empty when there are none, so the page writes no
        tag. Not Hugo's `append`: it nests a list of strings (a page's keywords and tags are
        []string) onto the site's (a TOML list is []interface{}) and the nest prints as nothing,
-       so the page's own were lost and the tag ended in ", ". */ -}}
+       so the page's own were lost and the tag ended in ", ". The page's own come from
+       .Keywords, which holds just what .Params.keywords did (Hugo 0.162.1 to 0.172.3, both
+       split a string at its spaces): Hugo 0.169.0 deprecated the .Params name and, from 0.172,
+       warns on it (an error under --panicOnWarning). */ -}}
 {{- $entries := slice -}}
-{{- range slice site.Params.keywords .Params.keywords -}}
+{{- range slice site.Params.keywords .Keywords -}}
   {{- $source := . -}}
   {{- if not (reflect.IsSlice $source) }}{{ $source = slice $source }}{{ end -}}
   {{- range $source -}}

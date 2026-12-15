@@ -43,7 +43,6 @@ pagination  = "Pagination"
 # A paginated list's pages 2 and on say which they are in their title (head.html): i18n "pageNumber" N →
 # "Page N", set after the list's title ("Essays · Page 2").
 pageNumber  = "Page {{ .Count }}"
-who         = "Who"
 offClock    = "Off the clock"
 findMe      = "Find me"
 email       = "Email"

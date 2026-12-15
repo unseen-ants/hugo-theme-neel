@@ -139,16 +139,34 @@ test.describe('archive page head — the TOPICS row sits under it, and the order
     });
 
     // Moving the sidebar into a grid area must not cost it `position: sticky`: 500px down the page it
-    // is still held 36px below the top of the viewport. (<main> fades in over 0.25s from 5px lower —
+    // is still held clear of the sticky header. (<main> fades in over 0.25s from 5px lower —
     // chrome.css's pageIn — so wait for that to settle before reading a viewport offset.)
-    test('/posts/: the sidebar stays sticky (36px from the top) after scrolling', async ({ page }) => {
+    test('/posts/: the sidebar stays sticky below the header after scrolling', async ({ page }) => {
       await page.goto('/posts/');
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
       const top = await page.evaluate(() => {
         window.scrollTo(0, 500);
         return document.querySelector('.sidebar').getBoundingClientRect().top;
       });
-      expect(top).toBe(36);
+      const header = await page.locator('.site-header').boundingBox();
+      expect(top).toBe(header.y + header.height + 24);
     });
   });
+});
+
+// The archive's tag pills grew from 8px to 10px and could not wrap, so at 320px a row tagged
+// "Site Reliability Engineering" made the page 340px wide and pushed the row's read cue off screen. A long tag
+// now wraps inside the row. (The demo's tags are short, so the test gives the first row a long one.)
+test('a long tag wraps in its archive row at 320px: no sideways scroll, the read cue on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/posts/');
+  const r = await page.evaluate(() => {
+    const tag = document.querySelector('.essay-tag');
+    tag.textContent = 'Site Reliability Engineering';
+    const read = tag.closest('.timeline-item').querySelector('.essay-read').getBoundingClientRect();
+    return { scroll: document.documentElement.scrollWidth, width: innerWidth, readLeft: read.left, readRight: read.right };
+  });
+  expect(r.scroll, 'no sideways scroll').toBe(320);
+  expect(r.readLeft).toBeGreaterThanOrEqual(0);
+  expect(r.readRight).toBeLessThanOrEqual(320);
 });

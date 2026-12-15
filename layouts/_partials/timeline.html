@@ -14,7 +14,7 @@
     {{- range .Pages }}
     <div class="timeline-item">
       <div class="timeline-date">
-        <span class="t-month">{{ .Date.Format "Jan" }}</span>
+        <span class="t-month">{{ partial "date.html" (dict "t" .Date "style" "month") }}</span>
         <span class="t-day">{{ .Date.Format "02" }}</span>
       </div>
       <div class="timeline-spine">

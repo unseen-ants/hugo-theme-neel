@@ -21,11 +21,18 @@
     setOpen(!burger.classList.contains('open'));
   });
 
-  document.addEventListener('click', function (e) {
-    if (!menu.contains(e.target) && !burger.contains(e.target)) setOpen(false);
-  });
+  function closeOutside(e) {
+    if (menu.classList.contains('open') && !menu.contains(e.target) && !burger.contains(e.target)) {
+      setOpen(false);
+    }
+  }
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
 
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') setOpen(false);
+    if (e.key === 'Escape' && menu.classList.contains('open')) {
+      setOpen(false);
+      burger.focus();
+    }
   });
 })();

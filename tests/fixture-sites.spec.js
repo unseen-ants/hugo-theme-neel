@@ -90,7 +90,7 @@ const themeWithoutPaginateBlock = () => themeCopy((dir) => {
 });
 
 /** The theme without its own sitemap.xml: Hugo's embedded template, which layouts/sitemap.xml is a copy of, in the shape of
- *  whichever Hugo builds (it lists a page's alternate languages differently from 0.162). */
+ *  whichever Hugo builds. */
 const themeWithoutSitemap = () => themeCopy((dir) => fs.rmSync(path.join(dir, 'layouts/sitemap.xml')));
 
 /** Serve a built fixture's public/ at http://fixture.test/ for the few checks that
@@ -161,6 +161,67 @@ test.describe('other site configurations', () => {
       expect(site.read('categories/field-guides/index.html')).toContain('class="timeline"');
     } finally {
       site.cleanup();
+    }
+  });
+
+  test('a curated guide can sit beside the archive under a base URL subpath', () => {
+    const site = buildSite({
+      config: BASE.replace('example.org/', 'example.org/sub/') + 'mainSections = ["blog"]\n',
+      files: {
+        'content/_index.md': `---
+ctaPrimary: { text: "Browse all essays", url: "/blog/" }
+ctaText: { text: "Start here", url: "/start-here/" }
+---`,
+        'content/blog/essay.md': '# Essay',
+        'content/start-here/index.md': '# Reading guide',
+      },
+    });
+    try {
+      expect(site.ok, site.stderr).toBe(true);
+      const home = site.read('index.html');
+      expect(home).toContain('href="/sub/blog/" class="hero-cta-primary">Browse all essays</a>');
+      expect(home).toContain('href="/sub/start-here/" class="hero-cta-text">Start here</a>');
+      expect(home).not.toContain('href="/sub/blog/" class="section-head-link"');
+    } finally {
+      site.cleanup();
+    }
+  });
+
+  test('a homepage with no hero buttons drops the empty button row and its 30px margin; one button keeps it', async ({ page }) => {
+    // hero.html used to leave a newline inside .hero-ctas, and Chromium's :empty does not match an element
+    // that holds whitespace, so home.css's `.hero-ctas:empty { display: none }` never applied.
+    const site = buildSite({
+      config: `${BASE}mainSections = ["posts"]\n`,
+      files: {
+        'content/_index.md': '---\nheadline: "Hello"\nstandfirst: "A line."\n---\n',
+        'content/posts/essay.md': '---\ntitle: "Essay"\ndate: 2026-01-01\n---\n\nBody.\n',
+      },
+    });
+    const one = buildSite({
+      config: `${BASE}mainSections = ["posts"]\n`,
+      files: {
+        'content/_index.md': '---\nheadline: "Hello"\nctaText: { text: "Start here", url: "/posts/" }\n---\n',
+        'content/posts/essay.md': '---\ntitle: "Essay"\ndate: 2026-01-01\n---\n\nBody.\n',
+      },
+    });
+    try {
+      expect(site.ok, site.stderr).toBe(true);
+      expect(one.ok, one.stderr).toBe(true);
+      expect(site.read('index.html')).toContain('<div class="hero-ctas"></div>');
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await servePublic(page, site);
+      await page.goto('http://fixture.test/');
+      await expect(page.locator('.hero-ctas')).toHaveCSS('display', 'none');
+
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await servePublic(page, one);
+      await page.goto('http://fixture.test/');
+      await expect(page.locator('.hero-ctas')).toHaveCSS('display', 'flex');
+      await expect(page.locator('.hero-ctas')).toHaveCSS('margin-top', '30px');
+      await expect(page.locator('.hero-ctas a')).toHaveCount(1);
+    } finally {
+      site.cleanup();
+      one.cleanup();
     }
   });
 
@@ -2299,7 +2360,10 @@ test.describe('other site configurations', () => {
   };
   const linkSite = (baseURL, { theme, extra = '', files = {} }) => buildSite({
     config: `baseURL = "${baseURL}"\ntitle = "Links"\n${theme ? 'theme = "neel"\n' : ''}mainSections = ["posts"]\n${extra}` +
-      (theme ? '' : 'disableKinds = ["home", "section", "taxonomy", "term", "RSS", "sitemap", "robotsTXT", "404"]\n'),
+      // the bare build is Goldmark's own writing: Hugo 0.171 turned its embedded link and image hooks on by default
+      // (`useEmbedded = "fallback"`, where it had been "auto"), and its link hook fails the build on a stray "%"
+      (theme ? '' : 'disableKinds = ["home", "section", "taxonomy", "term", "RSS", "sitemap", "robotsTXT", "404"]\n' +
+        '[markup.goldmark.renderHooks.link]\nuseEmbedded = "never"\n[markup.goldmark.renderHooks.image]\nuseEmbedded = "never"\n'),
     files: {
       'content/posts/links/index.md': `---\ntitle: "Links"\ndate: 2026-01-01\n---\n\n${LINK_MARKDOWN.join('\n\n')}\n`,
       'content/posts/links/report.pdf': 'PDF',
@@ -4244,7 +4308,7 @@ test.describe('other site configurations', () => {
   });
 
   // ── sitemap.xml ─────────────────────────────────────────────────────────────────────────────────────
-  // layouts/sitemap.xml is Hugo's own embedded template (in each of its two shapes, chosen by hugo.Version) with one change: a page the head turns away from search engines
+  // layouts/sitemap.xml is Hugo's own embedded template (0.162's shape, which lists every language) with one change: a page the head turns away from search engines
   // (noindex.html: the site's `params.noindex`, the page's own `noindex`, a `cascade`, the 404) is left out, so the sitemap
   // never invites a crawler to a page whose robots tag says to go away. Hugo's own `sitemap.disable` still applies.
   const sitemapUrls = (xml) => xml.split('<url>').slice(1).map((block) => ({
@@ -4340,8 +4404,8 @@ test.describe('other site configurations', () => {
         for (const name of names) {
           const xml = ours.read(name);
           let theirs = hugos.read(name);
-          // Hugo 0.162.0 and 0.162.1 print a blank line ahead of a sitemap's XML declaration (a bug, fixed in 0.163.0), which the theme's file does not copy
-          if (hugoAtLeast('0.162.0') && !hugoAtLeast('0.163.0') && theirs.includes('<urlset')) {
+          // Hugo 0.162.1 (the floor) prints a blank line ahead of a sitemap's XML declaration (a bug, fixed in 0.163.0), which the theme's file does not copy
+          if (!hugoAtLeast('0.163.0') && theirs.includes('<urlset')) {
             expect(theirs.startsWith('\n<?xml'), `${what}: ${name}: Hugo's own starts with the blank line`).toBe(true);
             theirs = theirs.slice(1);
           }
@@ -4377,9 +4441,9 @@ test.describe('other site configurations', () => {
       const en = entries('en/sitemap.xml');
       const fr = entries('fr/sitemap.xml');
       // each language lists a page of its own that is not noindex, with the other language's version as an alternate only when that is not noindex either.
-      // The order is Hugo's: from 0.162 every language in language order, the page among them; before, the other languages and then the page itself
+      // The order is Hugo's (from 0.162, the floor's shape): every language in language order, the page among them
       const [english, french] = ['en https://example.org/posts/both/', 'fr https://example.org/fr/posts/both/'];
-      expect(en['/posts/both/']).toEqual(hugoAtLeast('0.162.0') ? [english, french] : [french, english]);
+      expect(en['/posts/both/']).toEqual([english, french]);
       expect(fr['/fr/posts/both/']).toEqual([english, french]);
       expect(Object.keys(en), 'the English page that is noindex is not listed').not.toContain('/posts/hidden-en/');
       expect(en['/posts/hidden-fr/'], 'its French version is noindex: no alternate for it').toEqual(['en https://example.org/posts/hidden-fr/']);
@@ -4436,7 +4500,7 @@ test.describe('other site configurations', () => {
     }
   });
 
-  test("a homepage row's side column: an essay with no tags keeps its read cue, one long word of a tag breaks inside the column, and on Taj the labels are jade and the AA grey", async ({ page }) => {
+  test("a homepage row's side column: an essay with no tags keeps its read cue, one long word of a tag breaks inside the column, and on Taj the topic is jade", async ({ page }) => {
     // The demo's essays all have two short tags. A tag of one long word is wider than the column
     // (200px below 1200px), and a flex item is as wide as its longest word unless it may shrink:
     // without min-width: 0 it ran left over the body, above the title's overlay.
@@ -4459,7 +4523,7 @@ test.describe('other site configurations', () => {
       const tagged = rows.nth(0); // the newer essay comes first
       await expect(tagged.locator('.elist-title-sm')).toHaveText('Essay 2');
       const tags = tagged.locator('.elist-tag');
-      await expect(tags).toHaveCount(2);
+      await expect(tags).toHaveCount(1);
       const box = await tagged.evaluate((el) => {
         const r = (node) => { const b = node.getBoundingClientRect(); return { left: b.left, right: b.right }; };
         return { side: r(el.querySelector('.elist-side')), body: r(el.querySelector('.elist-body')), tags: [...el.querySelectorAll('.elist-tag')].map(r) };
@@ -4470,7 +4534,6 @@ test.describe('other site configurations', () => {
         expect(tag.left, `tag ${n + 1} is clear of the body`).toBeGreaterThanOrEqual(box.body.right);
       }
       await expect(tags.nth(0)).toHaveCSS('color', 'rgb(53, 107, 84)'); // Taj's --accent, 5.01:1 on its ground
-      await expect(tags.nth(1)).toHaveCSS('color', 'rgb(89, 87, 80)'); // --code-muted there, 5.84:1 (--text-3 is 4.38:1)
 
       const bare = rows.nth(1);
       await expect(bare.locator('.elist-title-sm')).toHaveText('Essay 1');
@@ -4481,4 +4544,68 @@ test.describe('other site configurations', () => {
     }
   });
 
+
+  // Public issue unseen-ants/hugo-theme-neel#2: the dates people read were written in US layouts, so an en-gb site
+  // still read "March 31, 2026". They come from _partials/date.html now, in the locale's own order and the language's
+  // month names (a regional locale counts from Hugo 0.161; 0.161.0 to 0.162.0 drop its medium date's month, so the floor is 0.162.1). The machine dates stay as they were.
+  test("dates follow the site's locale: US by default, day first on en-gb, German on de; datetime= unchanged", () => {
+    const files = {
+      'content/posts/a.md': '---\ntitle: "A"\ndate: 2026-03-31\ntags: ["Platform"]\n---\n\nA.\n',
+      'content/posts/b.md': '---\ntitle: "B"\ndate: 2026-03-05\ntags: ["Platform"]\n---\n\nB.\n',
+      'content/about.md': '---\ntitle: "About"\nlastmod: 2026-03-31\n---\n\nHi.\n',
+      'content/now.md': '---\ntitle: "Now"\ntype: "now"\nlastmod: 2026-03-31\n---\n\nNow.\n',
+      'content/not-just-work/_index.md': '---\ntitle: "Off duty"\nlastmod: 2026-03-31\nentries:\n  - category: "Notes"\n    title: "An entry"\n    note: "N."\n---\n',
+    };
+    const read = (config, extra = {}) => {
+      const site = buildSite({ config: BASE + config, files: { ...files, ...extra } });
+      try {
+        expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
+        const text = (rel, re) => (site.read(rel).match(re) || [])[1];
+        const home = site.read('index.html');
+        return {
+          byline: text('posts/a/index.html', /<time datetime="2026-03-31">([^<]*)</),
+          updated: text('about/index.html', /page-updated">[^<]*<time datetime="2026-03-31">([^<]*)</),
+          now: text('now/index.html', /now-stamp-date" datetime="2026-03-31">([^<]*)</),
+          journal: text('not-just-work/index.html', /njw-doc-date" datetime="2026-03">([^<]*)</),
+          list: [...home.matchAll(/elist-month">([^<]*)</g)].map((m) => m[1]),
+          phone: [...home.matchAll(/mobile-div-meta">([^<·]*?) ·/g)].map((m) => m[1]),
+          archive: [...site.read('posts/index.html').matchAll(/t-month">([^<]*)<\/span>\s*<span class="t-day">([^<]*)</g)].map((m) => `${m[1]} ${m[2]}`),
+        };
+      } finally {
+        site.cleanup();
+      }
+    };
+    expect(read(''), 'English, no locale: as before').toEqual({
+      byline: 'March 31, 2026', updated: 'March 31, 2026', now: 'March 31, 2026', journal: 'March 2026',
+      list: ['Mar 31', 'Mar 5'], phone: ['Mar 31, 2026', 'Mar 5, 2026'], archive: ['Mar 31', 'Mar 05'],
+    });
+    // a German site brings its own strings, as the theme's warning asks; the dates need none of them
+    const de = { 'i18n/de.toml': fs.readFileSync(path.join(THEME_ROOT, 'i18n', 'en.toml'), 'utf8') };
+    expect(read('defaultContentLanguage = "de"\n[languages.de]\nweight = 1\n', de), 'German').toEqual({
+      byline: '31. März 2026', updated: '31. März 2026', now: '31. März 2026', journal: 'März 2026',
+      list: ['31.03.', '05.03.'], phone: ['31.03.2026', '05.03.2026'], archive: ['Mär 31', 'Mär 05'],
+    });
+    expect(read('locale = "en-gb"\n'), 'British English').toEqual({
+      byline: '31 March 2026', updated: '31 March 2026', now: '31 March 2026', journal: 'March 2026',
+      list: ['31 Mar', '5 Mar'], phone: ['31 Mar 2026', '5 Mar 2026'], archive: ['Mar 31', 'Mar 05'],
+    });
+  });
+
+  // The archive's month was the long name's first three letters, so on a French site juin and
+  // juillet were both "jui", and 5 June and 5 July read alike. The cut is as long as it takes to be the month's own.
+  test("the archive's short months are each their own on a French site: juin and juil, not jui twice", () => {
+    const months = ['01', '03', '05', '06', '07', '08'];
+    const files = { 'i18n/fr.toml': fs.readFileSync(path.join(THEME_ROOT, 'i18n', 'en.toml'), 'utf8') };
+    for (const m of months) files[`content/posts/m${m}.md`] = `---\ntitle: "M${m}"\ndate: 2026-${m}-05\ntags: ["Platform"]\n---\n\nX.\n`;
+    const site = buildSite({ config: `${BASE}defaultContentLanguage = "fr"\n[languages.fr]\nweight = 1\n`, files });
+    try {
+      expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
+      const labels = [...site.read('posts/index.html').matchAll(/t-month">([^<]*)<\/span>\s*<span class="t-day">([^<]*)</g)]
+        .map((m) => `${m[1]} ${m[2]}`);
+      expect(labels).toEqual(['aoû 05', 'juil 05', 'juin 05', 'mai 05', 'mar 05', 'jan 05']);
+      expect(new Set(labels).size).toBe(labels.length);
+    } finally {
+      site.cleanup();
+    }
+  });
 });

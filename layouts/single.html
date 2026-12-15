@@ -16,7 +16,7 @@
     <h1 class="page-title">{{ .Title }}</h1>
     {{- with .Params.standfirst }}<p class="standfirst page-standfirst">{{ . }}</p>{{ end -}}
     {{- if not $updated.IsZero }}
-    <div class="meta page-updated">{{ i18n "lastUpdated" }} <time datetime="{{ $updated.Format "2006-01-02" }}">{{ $updated.Format "January 2, 2006" }}</time></div>
+    <div class="meta page-updated">{{ i18n "lastUpdated" }} <time datetime="{{ $updated.Format "2006-01-02" }}">{{ partial "date.html" (dict "t" $updated "style" "long") }}</time></div>
     {{- end -}}
   </header>
   <div class="prose page-prose">

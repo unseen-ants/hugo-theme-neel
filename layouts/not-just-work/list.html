@@ -28,7 +28,7 @@
   <div class="njw-doc-head">
     <h1 class="njw-doc-label">{{ .Title }}</h1>
     {{- with .Lastmod }}{{ if not .IsZero }}
-    <time class="njw-doc-date" datetime="{{ .Format "2006-01" }}">{{ .Format "January 2006" }}</time>
+    <time class="njw-doc-date" datetime="{{ .Format "2006-01" }}">{{ partial "date.html" (dict "t" . "style" "monthYear") }}</time>
     {{- end }}{{ end }}
   </div>
   <hr class="njw-top-rule">

@@ -1,0 +1,6 @@
+<svg class="brand-mark" viewBox="-16 -16 32 32" fill="currentColor" aria-hidden="true">
+  {{- range seq 0 7 }}
+  <path transform="rotate({{ mul . 45 }})" d="M0-15Q-6-9 0-3Q6-9 0-15ZM0-12Q2-9 0-6Q-2-9 0-12Z" fill-rule="evenodd"/>
+  {{- end }}
+  <circle r="1.8"/>
+</svg>

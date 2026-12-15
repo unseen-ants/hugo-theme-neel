@@ -4,11 +4,11 @@ eyebrow: "Engineering · Leadership · Systems"
 headline: 'I write about the <em>quiet machinery</em> behind <span class="hl">resilient</span> teams.'
 standfirst: "Platforms, security, and the small invisible decisions that decide whether a Tuesday stays quiet — or becomes the worst day of the quarter."
 ctaPrimary:
-  text: "Start here →"
-  url: "/posts/split-your-state-by-blast-radius/"
-ctaText:
-  text: "Browse all essays"
+  text: "Browse all essays →"
   url: "/posts/"
+ctaText:
+  text: "Start here"
+  url: "/start-here/"
 rationale:
   label: 'Why I write here'
   body:
