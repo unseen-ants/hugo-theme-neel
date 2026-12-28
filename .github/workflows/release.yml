@@ -1,0 +1,109 @@
+# The production button: Actions → Release to production → Run workflow.
+#
+# It releases the release candidate that is waiting, and nothing else can be chosen. The theme is
+# developed in a private repository. A candidate is a branch there, rc-X-Y-Z-N, made once its tests
+# have passed, with the files to release on it; its test site is built from those same files. This
+# file only fetches and checks them; the release itself is .github/release/release.sh, taken from
+# the candidate, so it was tested with the rest.
+#
+# The one secret, SOURCE_KEY, can read that private repository and change nothing. It belongs to the
+# "production" environment, which only this repository's main may use. The release is written with the
+# workflow's own token. That token may not change a file in .github/workflows, so this file is kept
+# small, and a release that changes a workflow stops and says so.
+name: Release to production
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PUBLIC_REPO: unseen-ants/hugo-theme-neel
+  SOURCE_REPO: git@github.com:unseen-ants/build-hugo-theme-neel.git
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: write # the commit on main, its tag and the GitHub Release
+      actions: write # starts the demo's workflow and CI's on that commit
+    steps:
+      - name: Fetch the release candidate
+        id: candidate
+        env:
+          SOURCE_KEY: ${{ secrets.SOURCE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REPOSITORY" != "$PUBLIC_REPO" ]; then
+            echo "::error::This button works only in $PUBLIC_REPO: https://github.com/$PUBLIC_REPO/actions/workflows/release.yml"
+            exit 1
+          fi
+          if [ -z "$SOURCE_KEY" ]; then
+            echo "::error::The production environment has no SOURCE_KEY secret. Nothing was published."
+            exit 1
+          fi
+          ssh=$(mktemp -d)
+          trap 'rm -rf "$ssh"' EXIT
+          (umask 077 && printf '%s\n' "$SOURCE_KEY" >"$ssh/key")
+          # GitHub's own host key, as its documentation gives it.
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$ssh/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh/known_hosts"
+
+          refs=$(git ls-remote --heads "$SOURCE_REPO" 'refs/heads/rc-*')
+          branches=$(sed -nE 's|^.*(refs/heads/rc-[0-9]+-[0-9]+-[0-9]+-[0-9]+)$|\1|p' <<<"$refs")
+          if [ -z "$branches" ]; then
+            echo "::error::There is no release candidate to release. One is there only once its tests have passed. Nothing was published."
+            exit 1
+          fi
+          if [ "$(wc -l <<<"$branches")" != 1 ]; then
+            echo "::error::There is more than one release candidate, so it is not clear which to release. Nothing was published."
+            exit 1
+          fi
+          source=$RUNNER_TEMP/source
+          git init --quiet "$source"
+          git -C "$source" fetch --quiet --depth 2 --no-tags "$SOURCE_REPO" "$branches:refs/candidate"
+          rc=$RUNNER_TEMP/candidate
+          mkdir "$rc"
+          for file in rc.json neel.tar.gz notes.md; do
+            git -C "$source" cat-file blob "refs/candidate:staging/candidate/$file" >"$rc/$file"
+          done
+          (cd "$rc" && jq -r '"\(.tar_sha256)  neel.tar.gz\n\(.notes_sha256)  notes.md"' rc.json | sha256sum --check --strict -)
+          mkdir "$RUNNER_TEMP/tree"
+          tar -xzf "$rc/neel.tar.gz" -C "$RUNNER_TEMP/tree" --strip-components=1
+          tag=$(jq -r .tag "$rc/rc.json")
+          version=$(jq -r .version "$rc/rc.json")
+          if ! [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $tag =~ ^v[0-9.]+-rc\.[0-9]+$ && ${tag%-rc.*} = "$version" ]]; then
+            printf '::error::%q and %q are not a release and its candidate\n' "$version" "$tag"
+            exit 1
+          fi
+
+          # The hashes above came with the files. This ties them to the commit that was tagged and
+          # tested: the branch adds the candidate to it, every file to release is one of its own, and
+          # so are the notes.
+          git -C "$source" fetch --quiet --depth 1 --no-tags "$SOURCE_REPO" "refs/tags/$tag:refs/tags/$tag"
+          git -C "$source" --work-tree="$RUNNER_TEMP/tree" add --all --force
+          tree=$(git -C "$source" write-tree)
+          notes=$(git -C "$source" ls-tree -r "refs/candidate^" | sed -nE "s|^100644 blob ([0-9a-f]+)\t.*/notes/$version\.md\$|\1|p")
+          if [ "$(git -C "$source" rev-parse "refs/candidate^")" != "$(git -C "$source" rev-parse "refs/tags/$tag^{commit}")" ] ||
+            [ -n "$(git -C "$source" diff-tree -r --name-only --no-renames --diff-filter=d "refs/candidate^" "$tree")" ] ||
+            [ "$notes" != "$(git hash-object --no-filters "$rc/notes.md")" ]; then
+            echo "::error::The files on the candidate's branch are not those of $tag. Nothing was published."
+            exit 1
+          fi
+          rm -rf "$source"
+          echo "Releasing $tag as $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Release it
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+          PUBLISH_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/tree/.github/release/release.sh" "$RUNNER_TEMP/tree" "$VERSION" "$RUNNER_TEMP/candidate/notes.md"
