@@ -1,11 +1,15 @@
 # Continuous integration for the Neel theme.
 #
 # test      Builds the exampleSite under --panicOnWarning and runs the Playwright suite on
-#           two Hugos: the oldest the theme supports ("floor": theme.toml's min_version,
-#           which must equal hugo.toml's module.hugoVersion.min) and the one the demo
-#           builds with ("demo": netlify.toml's HUGO_VERSION). A run that names a Hugo
-#           ("latest", or a release such as 0.162.1) tests only that one. The jobs stay
-#           "test (floor)" and "test (demo)", so they can be required checks.
+#           three Hugos: the oldest the theme supports ("floor": theme.toml's min_version,
+#           which must equal hugo.toml's module.hugoVersion.min), the one the demo builds
+#           with ("demo": netlify.toml's HUGO_VERSION) and the newest there is ("latest", as
+#           the Go module proxy names it). Hugo turns a deprecation into an error some
+#           releases later, so the newest is the one that breaks the theme: a new release can
+#           turn red a pull request that didn't cause it, which says the theme needs a fix
+#           before its next release. A run that names a Hugo ("latest", or a release such as
+#           0.162.1) tests only that one. The jobs stay "test (floor)" and "test (demo)", so
+#           they can be required checks; "test (latest)" is not one, in either repository.
 # security  Lints the workflows (actionlint, zizmor) and scans the repository, history
 #           included, for secrets (gitleaks).
 #
@@ -23,14 +27,14 @@ on:
   workflow_dispatch:
     inputs:
       hugo:
-        description: 'Test this Hugo only: "latest", or a release such as 0.162.1. Empty runs the floor and the demo.'
+        description: 'Test this Hugo only: "latest", or a release such as 0.162.1. Empty runs the floor, the demo and the latest.'
         type: string
         default: ''
   # So that another workflow can run the same checks, with `hugo` set.
   workflow_call:
     inputs:
       hugo:
-        description: 'Test this Hugo only: "latest", or a release such as 0.162.1. Empty runs the floor and the demo.'
+        description: 'Test this Hugo only: "latest", or a release such as 0.162.1. Empty runs the floor, the demo and the latest.'
         type: string
         default: ''
     outputs:
@@ -61,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        hugo: ${{ fromJSON(inputs.hugo && format('["{0}"]', inputs.hugo) || '["floor", "demo"]') }}
+        hugo: ${{ fromJSON(inputs.hugo && format('["{0}"]', inputs.hugo) || '["floor", "demo", "latest"]') }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
