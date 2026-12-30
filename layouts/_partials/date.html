@@ -5,6 +5,7 @@
          medium     Hugo's ":date_medium"  en "Mar 31, 2026"     en-gb "31 Mar 2026"     de "31.03.2026"
          monthDay   medium, its year cut   en "Mar 31"           en-gb "31 Mar"          de "31.03."
          monthYear  "January 2006"         en "March 2026"                               de "März 2026"
+         shortMonthYear  month, then the year  en "Mar 2026"                             de "Mär 2026"
          month      the month, 3 letters   en "Mar"                                      de "Mär"
                     or more where three would give two months one label: fr "juin" and "juil", not "jui" twice
        Hugo writes these for the language's locale (`locale`, or `languageCode`), with the language's month names.
@@ -22,6 +23,7 @@
   {{- /* the year and the separators beside it, wherever the locale puts it: ", 2026", " 2026", "2026/", "2026年" */}}
   {{- $out = replaceRE (printf `[\s,]*%s[\s,./年-]*` (time.Format "2006" $t)) "" (time.Format ":date_medium" $t) | strings.TrimSpace }}
 {{- else if eq $style "monthYear" }}{{ $out = time.Format "January 2006" $t }}
+{{- else if eq $style "shortMonthYear" }}{{ $out = printf "%s %s" (partial "date.html" (dict "t" $t "style" "month")) (time.Format "2006" $t) }}
 {{- else if eq $style "month" }}
   {{- $name := time.Format "January" $t }}
   {{- $others := slice }}

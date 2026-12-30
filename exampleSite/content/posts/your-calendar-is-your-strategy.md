@@ -2,7 +2,8 @@
 title: "Your Calendar Is Your Strategy"
 date: 2025-02-10
 draft: false
-featured: false
+featured: true
+lead_line: "Priorities are whatever the hours say they are, whatever you tell yourself."
 summary: "Priorities are whatever the hours say they are. Once a quarter, read your calendar as a stranger would, and see what it claims you care about."
 tags: ["Leadership", "Culture"]
 series: ["Field Notes"]

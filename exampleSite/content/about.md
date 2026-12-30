@@ -20,5 +20,11 @@ and `standfirst` in front matter if you want them; omit both and you get a bare
 title. The body is ordinary prose — headings, lists, blockquotes, and code all
 inherit the reading typography.
 
+## Also on this site
+
+[Start here](/start-here/) is a short reading guide to three of the essays. [Now](/now/) says what
+has Mira's attention this season, and [Not just work](/not-just-work/) is a journal of everything
+that isn't an essay.
+
 Mira Castellan is an invented persona used throughout this demonstration site.
 Replace the identity, copy, and links in `hugo.toml` with your own.

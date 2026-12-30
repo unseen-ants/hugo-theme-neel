@@ -12,6 +12,7 @@ mainSections = ["posts"]
 [params]
   brand = "Mira Castellan"
   author = "Mira Castellan"
+  intro = "Platform engineer. Notes on the small decisions that compound."
   tagline = "Essays on systems, teams, and the quiet work"
   description = "A writer's notebook on engineering, leadership, and the texture of everyday systems."
   latestPostsDesktop = 5
@@ -52,16 +53,12 @@ mainSections = ["posts"]
     pageRef = "/topics"
     weight = 20
   [[menu.main]]
-    name = "Search"
-    pageRef = "/search"
-    weight = 25
-  [[menu.main]]
     name = "About"
     pageRef = "/about"
     weight = 30
   [[menu.main]]
-    name = "Now"
-    pageRef = "/now"
+    name = "Search"
+    pageRef = "/search"
     weight = 40
 
 [taxonomies]

@@ -9,7 +9,7 @@ test.describe('term page /tags/<term>/ (regression: template shadowing)', () => 
     await page.goto('/tags/platform/');
     await expect(page.locator('.list-eyebrow')).toHaveText(/^Topic$/i); // tags/term.html eyebrow
     await expect(page.locator('.tag-index')).toHaveCount(0);            // would be present if taxonomy.html rendered
-    await expect(page.locator('.timeline-item .essay-title')).toHaveCount(1);
+    await expect(page.locator('.timeline-item .essay-title')).toHaveCount(2);
     await expect(page.locator('.essay-title').first()).toHaveText(/The Error Message Is the Interface/);
   });
 });
@@ -21,10 +21,10 @@ test.describe('taxonomy index /tags/', () => {
     expect(await page.locator('.tag-index-link').count()).toBeGreaterThan(3);
   });
 
-  test('every tag is listed with the count its page shows (Platform = 1)', async ({ page }) => {
+  test('every tag is listed with the count its page shows (Platform = 2)', async ({ page }) => {
     await page.goto('/tags/');
     const platform = page.locator('.tag-index-link', { hasText: 'Platform' }).first();
-    await expect(platform.locator('.count')).toHaveText('1');
+    await expect(platform.locator('.count')).toHaveText('2');
     await expect(page.locator('.tag-index-link', { hasText: 'Culture' })).toHaveCount(1);
   });
 });

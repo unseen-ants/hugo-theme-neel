@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { clipboardPermissions, readClipboard } = require('./clipboard');
 const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -109,13 +110,17 @@ async function servePublic(page, site, origin = 'http://fixture.test') {
 }
 
 const BASE = 'baseURL = "https://example.org/"\ntitle = "Fixture"\ntheme = "neel"\n';
+/** Appended to a config: the whole site on the Taj skin, whose homepage (hero, masthead, essay list, colophon) is its own. */
+const TAJ = '[params.skin]\n  default = "taj"\n';
 
 test.describe('other site configurations', () => {
   test('builds with no `tags` taxonomy at all (nil seq must not reach `first`)', () => {
     // `site.Taxonomies.tags` is nil here, and `first` REJECTS a nil seq — which
     // aborts the entire build, not just the page. The 404's topic-pill fallback
     // and home/topics-block.html both hit this.
-    const site = buildSite({ config: `${BASE}disableKinds = ["taxonomy", "term"]\n`, files: { 'content/topics/_index.md': '---\ntitle: "Topics"\n---\n' } });
+    const files = { 'content/topics/_index.md': '---\ntitle: "Topics"\n---\n' };
+    const site = buildSite({ config: `${BASE}disableKinds = ["taxonomy", "term"]\n`, files });
+    const taj = buildSite({ config: `${BASE}disableKinds = ["taxonomy", "term"]\n${TAJ}`, files });
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
       const html = site.read('404.html');
@@ -124,9 +129,15 @@ test.describe('other site configurations', () => {
       expect(html).not.toContain('error-divider');
       expect(html).not.toContain('error-suggest-link');
       // …and the homepage drops the empty topics block and its link to nowhere
-      const home = site.read('index.html');
+      const home = taj.read('index.html');
+      expect(taj.ok, `build failed:\n${taj.stderr}`).toBe(true);
+      expect(home).toContain('class="hero"');
       expect(home).not.toContain('topics-section');
       expect(home).not.toContain('href=""');
+      const neel = site.read('index.html');
+      expect(neel).toContain('class="home-sky"');
+      expect(neel).not.toContain('home-topics-list');
+      expect(neel).not.toContain('href=""');
       // no topics, so the masthead's "off the clock" default doesn't point at an empty Topics page
       expect(home).not.toContain('href="/topics/"');
     } finally {
@@ -169,6 +180,7 @@ test.describe('other site configurations', () => {
       config: BASE.replace('example.org/', 'example.org/sub/') + 'mainSections = ["blog"]\n',
       files: {
         'content/_index.md': `---
+skin: taj
 ctaPrimary: { text: "Browse all essays", url: "/blog/" }
 ctaText: { text: "Start here", url: "/start-here/" }
 ---`,
@@ -193,14 +205,14 @@ ctaText: { text: "Start here", url: "/start-here/" }
     const site = buildSite({
       config: `${BASE}mainSections = ["posts"]\n`,
       files: {
-        'content/_index.md': '---\nheadline: "Hello"\nstandfirst: "A line."\n---\n',
+        'content/_index.md': '---\nskin: taj\nheadline: "Hello"\nstandfirst: "A line."\n---\n',
         'content/posts/essay.md': '---\ntitle: "Essay"\ndate: 2026-01-01\n---\n\nBody.\n',
       },
     });
     const one = buildSite({
       config: `${BASE}mainSections = ["posts"]\n`,
       files: {
-        'content/_index.md': '---\nheadline: "Hello"\nctaText: { text: "Start here", url: "/posts/" }\n---\n',
+        'content/_index.md': '---\nskin: taj\nheadline: "Hello"\nctaText: { text: "Start here", url: "/posts/" }\n---\n',
         'content/posts/essay.md': '---\ntitle: "Essay"\ndate: 2026-01-01\n---\n\nBody.\n',
       },
     });
@@ -229,10 +241,17 @@ ctaText: { text: "Start here", url: "/start-here/" }
     // "posts" used to be hard-coded in the homepage query, its links
     // and the essay routing, so a blog/ site got an empty homepage.
     const essay = (n) => `---\ntitle: "Essay ${n}"\ndate: 2026-01-0${n}\n---\n\n## A heading\n\nBody.\n`;
-    const site = buildSite({ config: BASE, files: { 'content/blog/one.md': essay(1), 'content/blog/two.md': essay(2) } });
+    const files = { 'content/blog/one.md': essay(1), 'content/blog/two.md': essay(2) };
+    const site = buildSite({ config: BASE, files });
+    const taj = buildSite({ config: BASE + TAJ, files });
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
-      const home = site.read('index.html');
+      expect(taj.ok, `build failed:\n${taj.stderr}`).toBe(true);
+      const neel = site.read('index.html');
+      expect(neel).toMatch(/class="home-tile home-tile--1">[\s\S]*?<a href="\/blog\/one\/">Essay 1</);
+      expect(neel).toMatch(/class="home-source">From <a href="\/blog\/two\/">Essay 2</);
+      expect(neel).toContain('<a href="/blog/">All essays');
+      const home = taj.read('index.html');
       expect(home).toMatch(/class="elist-title[^"]*">Essay 2</);
       expect(home).toMatch(/<a href="\/blog\/" class="section-head-link">/);
       const page = site.read('blog/one/index.html');
@@ -241,6 +260,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
       expect(site.read('404.html')).toMatch(/<a href="\/blog\/" class="btn-text">/);
     } finally {
       site.cleanup();
+      taj.cleanup();
     }
   });
 
@@ -742,7 +762,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
     // the author. author-param.html gives a map's name, and a map without one falls back to the title.
     const essay = '---\ntitle: "E"\ndate: 2026-01-01\n---\n\nBody.\n';
     const guest = '---\ntitle: "G"\ndate: 2026-01-02\nauthor:\n  name: "Devan Rao"\n  email: "devan@example.org"\n---\n\nBody.\n';
-    const files = { 'content/_index.md': '---\ntitle: "Home"\n---\n', 'content/posts/e.md': essay, 'content/posts/g.md': guest };
+    const files = { 'content/_index.md': '---\ntitle: "Home"\nskin: taj\n---\n', 'content/posts/e.md': essay, 'content/posts/g.md': guest };
     const named = buildSite({ config: `${BASE}mainSections = ["posts"]\n[params.author]\n  name = "Mira Castellan"\n  email = "mira@example.org"\n`, files });
     const nameless = buildSite({ config: `${BASE}mainSections = ["posts"]\n[params.author]\n  email = "mira@example.org"\n`, files });
     try {
@@ -953,7 +973,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
     expect(Object.entries(ratios).filter(([, ratio]) => ratio < 4.5), `ratios: ${JSON.stringify(ratios)}`).toEqual([]);
   });
 
-  test("Google Analytics comes from Hugo's own [services] setting; Subscribe follows the RSS output", () => {
+  test("Google Analytics comes from Hugo's own [services] setting; the RSS links follow the RSS output", () => {
     const ga = buildSite({ config: `${BASE}[services.googleAnalytics]\n  id = "G-TEST123"\n` });
     const noRSS = buildSite({ config: `${BASE}[outputs]\n  home = ["HTML"]\n` });
     try {
@@ -961,11 +981,10 @@ ctaText: { text: "Start here", url: "/start-here/" }
       expect(noRSS.ok, `build failed:\n${noRSS.stderr}`).toBe(true);
       // a fixture build is a production build, so the embedded template renders
       expect(ga.read('404.html')).toContain('googletagmanager.com/gtag/js?id=G-TEST123');
-      expect(ga.read('404.html')).toContain('href="/index.xml" class="nav-editorial-cta"');
-      // no home RSS → no Subscribe / RSS links pointing at a missing feed
-      const html = noRSS.read('404.html');
-      expect(html).not.toContain('nav-editorial-cta');
-      expect(html).not.toContain('index.xml');
+      expect(ga.read('404.html')).toMatch(/<a href="\/index\.xml"[^>]*>RSS<\/a>/);
+      expect(ga.read('index.html')).toContain('<a href="/index.xml">RSS</a>');
+      // no home RSS → no RSS links pointing at a missing feed
+      for (const page of ['404.html', 'index.html']) expect(noRSS.read(page), page).not.toContain('index.xml');
     } finally {
       ga.cleanup();
       noRSS.cleanup();
@@ -1297,7 +1316,9 @@ ctaText: { text: "Start here", url: "/start-here/" }
       const index = site.read('topics/index.html');
       expect(index).toContain('<a href="/tags/caf%C3%A9/" class="topic-card-title">Café</a>');
       expect(index).toContain('class="topic-card-count">1 essay<');
-      expect(index).toContain('<a href="/tags/cr%C3%A8me/" class="pill subtag">Crème <span class="subtag-count">1</span></a>');
+      expect(index).toContain('<a href="/tags/cr%C3%A8me/" class="subtag">Crème <span class="subtag-count">1</span></a>');
+      // and the phone's row for it
+      expect(index).toContain('<a href="/tags/cr%C3%A8me/" class="topic-row-link">Crème <span class="topic-row-link-count">1</span></a>');
       expect(site.read('posts/index.html')).toContain('<a href="/tags/caf%C3%A9/" class="sidebar-filter">Café <span class="count">1</span></a>');
       expect(site.read('tags/café/index.html')).toContain('class="essay-title">Une</a>');
     } finally {
@@ -1431,14 +1452,14 @@ ctaText: { text: "Start here", url: "/start-here/" }
         const html = site.read('topics/index.html');
         const at = html.indexOf(`class="topic-card-title">${name}<`);
         const next = html.indexOf('class="card topic-card', at);
-        return html.slice(at, next === -1 ? undefined : next);
+        return html.slice(at, next === -1 ? html.indexOf('class="topic-rows"', at) : next);
       };
       // sub-groups: the other tags on the topic's essays, never another topic
-      const subs = (html) => [...html.matchAll(/class="pill subtag">([^<]+) </g)].map((m) => m[1]);
+      const subs = (html) => [...html.matchAll(/class="subtag">([^<]+) </g)].map((m) => m[1]);
       expect(subs(card(byCount, 'Security')).sort()).toEqual(['Developer Experience', 'Threat Modelling', 'Zero Trust']);
       expect(subs(card(byCount, 'Platform'))).toEqual(['Developer Experience']);
-      // the first card is the featured one; the pinned title shows on the card and page
-      expect(byCount.read('topics/index.html')).toMatch(/class="card topic-card card-dark topic-card-dark">\s*<div class="topic-card-head">\s*<a href="\/tags\/security\/"/);
+      // the most essays come first, on a card like any other; the pinned title shows on the card and page
+      expect(byCount.read('topics/index.html')).toMatch(/class="card topic-card">\s*<div class="topic-card-head">\s*<a href="\/tags\/security\/"/);
       expect(pinned.read('topics/index.html')).toContain('class="topic-card-title">Platform Engineering</a>');
       expect(pinned.read('tags/platform/index.html')).toContain('<h1 class="list-h1">Platform Engineering</h1>');
       expect(pinned.read('tags/platform/index.html')).toContain('<div class="list-desc"><p>Paved roads.</p>');
@@ -1454,6 +1475,49 @@ ctaText: { text: "Start here", url: "/start-here/" }
       byCount.cleanup();
       pinned.cleanup();
       negative.cleanup();
+    }
+  });
+
+  test("a phone's topic rows name their sub-groups, and a topic with none is a link", () => {
+    // topics/list.html draws each topic twice; the phone's row names its first sub-groups (one, two joined
+    // by "and", or two and how many more) and opens to a link to the topic first. Names are escaped once.
+    const post = (title, tags) => [`content/posts/${title.toLowerCase()}.md`, `---\ntitle: "${title}"\ndate: 2026-01-01\ntags: ${JSON.stringify(tags)}\n---\n\nBody.\n`];
+    const site = buildSite({
+      config: `${BASE}[taxonomies]\n  tag = "tags"\n`,
+      files: {
+        ...Object.fromEntries([
+          post('A', ['Security', 'Zero Trust']),
+          post('B', ['Security', 'Threat Modelling']),
+          post('C', ['Security', 'Supply Chain']),
+          post('D', ['Leadership', 'Hiring', 'R&D']),
+          post('E', ['Writing']),
+          post('F', ['Data', 'Pipelines']),
+        ]),
+        'content/topics/_index.md': '---\ntitle: "Topics"\n---\n',
+      },
+    });
+    try {
+      expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
+      const html = site.read('topics/index.html');
+      const rows = html.slice(html.indexOf('class="topic-rows"'));
+      const peeks = [...rows.matchAll(/class="topic-row-title">([^<]+)<\/span><span class="topic-row-count">([^<]+)<\/span>(?:<span class="topic-row-peek">([^<]+)<)?/g)]
+        .map((m) => [m[1], m[2], m[3] ?? null]);
+      expect(peeks).toEqual([
+        ['Security', '3 essays', 'Supply Chain, Threat Modelling and 1 more'],
+        ['Data', '1 essay', 'Pipelines'],
+        ['Leadership', '1 essay', 'Hiring and R&amp;D'],
+        ['Writing', '1 essay', null],
+      ]);
+      // an open row's first link is the topic's page
+      expect(rows).toContain('<a href="/tags/security/" class="topic-row-link topic-row-all">All 3 essays <span aria-hidden="true">→</span></a>');
+      expect(rows).toContain('<a href="/tags/data/" class="topic-row-link topic-row-all">Its one essay <span aria-hidden="true">→</span></a>');
+      // a topic with no sub-groups has nothing to open: its row is a link to its page
+      expect(rows).toMatch(/<div class="topic-row">\s*<a href="\/tags\/writing\/" class="topic-row-head">/);
+      expect((rows.match(/<details class="topic-row">/g) || []).length).toBe(3);
+      // and the cards beside them say the same
+      expect(html).toContain('class="topic-card-title">Writing</a>');
+    } finally {
+      site.cleanup();
     }
   });
 
@@ -1504,7 +1568,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
     const site = buildSite({
       config,
       files: {
-        'content/_index.md': '---\nctaPrimary:\n  text: "Start"\n  url: "/posts/one/"\nctaText:\n  text: "All"\n  url: "/posts/"\n---\n',
+        'content/_index.md': '---\nskin: taj\nctaPrimary:\n  text: "Start"\n  url: "/posts/one/"\nctaText:\n  text: "All"\n  url: "/posts/"\n---\n',
         'content/posts/one.md': '---\ntitle: "One"\ndate: 2026-01-01\ntags: ["Alpha"]\nauthors: ["Guest"]\nlisten: "/audio/x.wav"\n---\n\n## Two\n\n![A chart](/img/a.svg)\n\nBody, a [page](/posts/two/) and a [file](/files/report.pdf).\n',
         // a page-bundle share image is the bundle's own file, at any baseURL
         'content/posts/two/index.md': '---\ntitle: "Two"\ndate: 2026-01-02\nimage: "cover.png"\n---\n\nBody.\n',
@@ -1527,7 +1591,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
         '[params]', '  defaultImage = "/img/og.png"', '',
       ].join('\n'),
       files: {
-        'content/_index.md': '---\nctaPrimary:\n  text: "Start"\nctaText:\n  text: "About"\n  url: "about"\n---\n',
+        'content/_index.md': '---\nskin: taj\nctaPrimary:\n  text: "Start"\nctaText:\n  text: "About"\n  url: "about"\n---\n',
         'content/posts/about.md': '---\ntitle: "About posts"\ndate: 2026-01-01\n---\n\nSee [itself](/posts/about/).\n',
         'content/notes/about.md': '---\ntitle: "About notes"\ndate: 2026-01-01\n---\n',
       },
@@ -1691,18 +1755,19 @@ ctaText: { text: "Start here", url: "/start-here/" }
     }
   });
 
-  test('a colophon body that is one string is one paragraph, and a list is a paragraph for each item', () => {
+  // The same block is Neel's note, always open, and Taj's colophon, a <details>.
+  for (const [skin, body, heading] of [['neel', 'home-note-body', '<h2 class="home-note-title">Why I write here</h2>'], ['taj', 'neel-rat-body', 'Why I write here</span></summary>']]) test(`the homepage's rationale (${skin}): a body that is one string is one paragraph, and a list is a paragraph for each item`, () => {
     // `rationale: { body: "One paragraph." }` aborted the build: `range` over a string.
-    const home = (body) => `---\nrationale:\n  label: "Why I write here"\n  body: ${body}\n---\n`;
-    const text = buildSite({ config: BASE, files: { 'content/_index.md': home('"One paragraph."') } });
-    const list = buildSite({ config: BASE, files: { 'content/_index.md': home('\n    - "First."\n    - "Second."') } });
-    const paragraphs = (site) => [...site.read('index.html').match(/<div class="neel-rat-body">([\s\S]*?)<\/div>/)[1].matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]);
+    const home = (body, skin) => `---\nskin: ${skin}\nrationale:\n  label: "Why I write here"\n  body: ${body}\n---\n`;
+    const text = buildSite({ config: BASE, files: { 'content/_index.md': home('"One paragraph."', skin) } });
+    const list = buildSite({ config: BASE, files: { 'content/_index.md': home('\n    - "First."\n    - "Second."', skin) } });
+    const paragraphs = (site) => [...site.read('index.html').match(new RegExp(`<div class="${body}">([\\s\\S]*?)</div>`))[1].matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]);
     try {
       expect(text.ok, `build failed:\n${text.stderr}`).toBe(true);
       expect(list.ok, `build failed:\n${list.stderr}`).toBe(true);
       expect(paragraphs(text)).toEqual(['One paragraph.']);
       expect(paragraphs(list)).toEqual(['First.', 'Second.']);
-      expect(text.read('index.html')).toContain('Why I write here</span></summary>');
+      expect(text.read('index.html')).toContain(heading);
     } finally {
       text.cleanup();
       list.cleanup();
@@ -1950,8 +2015,9 @@ ctaText: { text: "Start here", url: "/start-here/" }
   // A topic's name sits in its card's flex head beside the essay count, and a flex item won't shrink
   // below its longest word: one long compound — an ordinary German topic name — pushed the card, and
   // the page, wider than a phone. The title may shrink (`min-width: 0`), so base.css's break-word
-  // wraps it inside the card; the count keeps its one line.
-  test('a long one-word topic name wraps inside its /topics/ card on a phone', async ({ page }) => {
+  // wraps it inside the card; the count keeps its one line. The same holds for the phone's row
+  // (a grid track of minmax(0, 1fr)), and for the card at 601px, the narrowest that shows the cards.
+  test('a long one-word topic name wraps inside its /topics/ card, and its row on a phone', async ({ page }) => {
     const topic = 'Infrastrukturautomatisierung'; // 28 characters, one word
     const site = buildSite({
       config: `${BASE}mainSections = ["posts"]\n[taxonomies]\n  tag = "tags"\n`,
@@ -1963,23 +2029,29 @@ ctaText: { text: "Start here", url: "/start-here/" }
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
       await servePublic(page, site);
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto('http://fixture.test/topics/');
-      const s = await page.evaluate(() => {
-        const card = document.querySelector('.topic-card').getBoundingClientRect();
-        const title = document.querySelector('.topic-card-title');
-        const count = document.querySelector('.topic-card-count').getBoundingClientRect();
+      const measure = (box, title, count) => page.evaluate(([box, title, count]) => {
+        const b = document.querySelector(box).getBoundingClientRect();
+        const t = document.querySelector(title);
+        const c = document.querySelector(count).getBoundingClientRect();
         return {
-          name: title.textContent.trim(),
+          shown: b.width > 0,
+          name: t.textContent.trim(),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          titleInCard: title.getBoundingClientRect().right <= card.right,
-          countInCard: count.right <= card.right,
-          countOneLine: count.height < 20, // 10px mono: one line is ~15px
+          titleInside: t.getBoundingClientRect().right <= b.right,
+          countInside: c.right <= b.right,
+          countOneLine: c.height < 25, // 15px: one line is 21px
         };
-      });
-      expect(s.name).toBe(topic);
-      expect(s.overflow, '/topics/ scrolls sideways by').toBe(0);
-      expect(s, 'the title wraps inside its card, beside a one-line count').toMatchObject({ titleInCard: true, countInCard: true, countOneLine: true });
+      }, [box, title, count]);
+      for (const [width, box, title, count] of [
+        [390, '.topic-row', '.topic-row-title', '.topic-row-count'],
+        [601, '.topic-card', '.topic-card-title', '.topic-card-count'],
+      ]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('http://fixture.test/topics/');
+        const s = await measure(box, title, count);
+        expect(s, `${width}px`).toMatchObject({ shown: true, name: topic, overflow: 0 });
+        expect(s, `${width}px: the title wraps inside its ${box}, beside a one-line count`).toMatchObject({ titleInside: true, countInside: true, countOneLine: true });
+      }
     } finally {
       site.cleanup();
     }
@@ -2174,7 +2246,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
   test('the touch layer survives the CSS minifier: the burger, a tag pill\'s cap and a pagination link', async ({ browser }) => {
     const essay = (n) => [`content/posts/p${n}.md`, `---\ntitle: "Essay ${n}"\ndate: 2026-01-0${n}\ntags: ["Alpha", "Beta"]\n---\n\nBody.\n`];
     const site = buildSite({
-      config: `${BASE}mainSections = ["posts"]\n[pagination]\n  pagerSize = 2\n[taxonomies]\n  tag = "tags"\n`,
+      config: `${BASE}mainSections = ["posts"]\n[pagination]\n  pagerSize = 2\n[taxonomies]\n  tag = "tags"\n[[menu.main]]\n  name = "Essays"\n  pageRef = "/posts"\n`,
       files: Object.fromEntries([1, 2, 3, 4, 5].map(essay)),
     });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -2963,14 +3035,14 @@ ctaText: { text: "Start here", url: "/start-here/" }
         const cs = getComputedStyle(p);
         return [cs.fontFamily.split(',')[0].replace(/"/g, ''), cs.fontStyle, cs.fontSize];
       });
-      expect(nested, "inside a pull-quote, the callout's body keeps the body face").toEqual(['Inter Tight', 'normal', '16px']);
+      expect(nested, "inside a pull-quote, the callout's body keeps the body face").toEqual(['Anek Latin', 'normal', '16px']);
       const heading = await page.locator('.callout-tip .callout-body > :first-child').evaluate((h) => [h.tagName, getComputedStyle(h).marginTop]);
       expect(heading, 'a heading opening the body').toEqual(['H3', '0px']);
       const quote = await page.locator('.callout-tip .callout-body blockquote p').evaluate((p) => {
         const cs = getComputedStyle(p);
         return [cs.fontFamily.split(',')[0].replace(/"/g, ''), cs.fontStyle, cs.fontSize, cs.marginBottom];
       });
-      expect(quote, 'a pull-quote inside a callout keeps its own face and spacing').toEqual(['Fraunces', 'italic', '21px', '0px']);
+      expect(quote, 'a pull-quote inside a callout keeps its own face and spacing').toEqual(['Yrsa', 'italic', '24px', '0px']);
       expect(await page.locator('.prose > .callout:last-child').evaluate((el) => getComputedStyle(el).marginBottom), 'the prose\'s last callout keeps its margin').toBe('32px');
     } finally {
       site.cleanup();
@@ -2998,13 +3070,12 @@ ctaText: { text: "Start here", url: "/start-here/" }
   // a page; these are the shapes it doesn't: line numbers (inline, and in a table on a site without the
   // theme's markup config), a fence with no language (a bare <pre>), a page served over plain http.
   const codeSiteFiles = (fences) => ({ 'content/posts/c.md': `---\ntitle: "C"\ndate: 2026-01-01\n---\n\nProse.\n\n${fences}After.\n` });
-  const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
 
-  test('copying leaves out the line numbers, inline or in a table', async ({ browser }) => {
+  test('copying leaves out the line numbers, inline or in a table', { tag: '@clipboard' }, async ({ browser, browserName }) => {
     const fences = fence('go {linenos=true}', 'a := 1\nb := 2\n') + fence('go {linenos=true,hl_lines=[2]}', 'c := 3\nd := 4\n');
     const themed = buildSite({ config: `${BASE}mainSections = ["posts"]\n[markup]\n  _merge = "deep"\n`, files: codeSiteFiles(fences) });
     const bare = buildSite({ config: `${BASE}mainSections = ["posts"]\n`, files: codeSiteFiles(fences) }); // Hugo's own default: a table
-    const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await browser.newContext({ permissions: clipboardPermissions(browserName) });
     try {
       for (const [site, shape] of [[themed, 'inline'], [bare, 'table']]) {
         expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
@@ -3018,7 +3089,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
         const copied = [];
         for (const nth of [0, 1]) {
           await page.locator('.prose .code-copy').nth(nth).click();
-          copied.push(await clip(page));
+          copied.push(await readClipboard(page));
         }
         expect(copied, `${shape}: the code alone`).toEqual(['a := 1\nb := 2', 'c := 3\nd := 4']);
         await page.close();
@@ -3030,7 +3101,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
     }
   });
 
-  test('a block that ends in a line of spaces copies without it: no newline is left to run a pasted command', async ({ browser }) => {
+  test('a block that ends in a line of spaces copies without it: no newline is left to run a pasted command', { tag: '@clipboard' }, async ({ browser, browserName }) => {
     // Only one final newline came off a copy. Hugo trims a block's empty last lines
     // itself, but keeps one of spaces (an editor's indentation before the closing fence): "echo hello\n   \n"
     // copied as "echo hello\n   ", and the newline in it ran the command when pasted. Highlighted and bare.
@@ -3038,7 +3109,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
       config: `${BASE}mainSections = ["posts"]\n[markup]\n  _merge = "deep"\n`,
       files: codeSiteFiles(fence('sh', 'echo hello\n   \n') + fence('', 'plain\n   \n')),
     });
-    const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await browser.newContext({ permissions: clipboardPermissions(browserName) });
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
       const page = await context.newPage();
@@ -3049,7 +3120,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
       const copied = [];
       for (const nth of [0, 1]) {
         await page.locator('.prose .code-copy').nth(nth).click();
-        copied.push(await clip(page));
+        copied.push(await readClipboard(page));
       }
       expect(copied).toEqual(['echo hello', 'plain']);
     } finally {
@@ -3058,9 +3129,9 @@ ctaText: { text: "Start here", url: "/start-here/" }
     }
   });
 
-  test('a fence with no language gets a button on a wrapper of its own, and keeps its spacing', async ({ browser }) => {
+  test('a fence with no language gets a button on a wrapper of its own, and keeps its spacing', { tag: '@clipboard' }, async ({ browser, browserName }) => {
     const site = buildSite({ config: `${BASE}mainSections = ["posts"]\n[markup]\n  _merge = "deep"\n`, files: codeSiteFiles(fence('', 'plain text\n')) });
-    const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await browser.newContext({ permissions: clipboardPermissions(browserName) });
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
       expect(site.read('posts/c/index.html'), 'the premise: a bare <pre>').toMatch(/<p>Prose\.<\/p>\n<pre tabindex="0"><code>plain text/);
@@ -3070,20 +3141,20 @@ ctaText: { text: "Start here", url: "/start-here/" }
       const shape = await page.locator('.prose pre').evaluate((pre) => {
         const wrap = pre.parentElement;
         const after = wrap.nextElementSibling.getBoundingClientRect().top - wrap.getBoundingClientRect().bottom;
-        return { wrap: wrap.className, button: !!wrap.querySelector(':scope > .code-copy'), preMargin: getComputedStyle(pre).marginBottom, gapAfter: after };
+        return { wrap: wrap.className, button: !!wrap.querySelector(':scope > .code-copy'), preMargin: getComputedStyle(pre).marginBottom, gapAfter: Math.round(after * 10) / 10 }; // WebKit lays lines out in fractions of a pixel
       });
       expect(shape).toEqual({ wrap: 'code-block has-copy', button: true, preMargin: '0px', gapAfter: 22 });
       await page.locator('.code-copy').click();
-      expect(await clip(page)).toBe('plain text');
+      expect(await readClipboard(page)).toBe('plain text');
     } finally {
       await context.close();
       site.cleanup();
     }
   });
 
-  test('on a plain-http page, with no Clipboard API, the button still copies, the old way', async ({ browser }) => {
+  test('on a plain-http page, with no Clipboard API, the button still copies, the old way', { tag: '@clipboard' }, async ({ browser, browserName }) => {
     const site = buildSite({ config: `${BASE}mainSections = ["posts"]\n[markup]\n  _merge = "deep"\n`, files: codeSiteFiles(fence('sh', 'echo hi\n')) });
-    const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await browser.newContext({ permissions: clipboardPermissions(browserName) });
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
       const page = await context.newPage();
@@ -3097,7 +3168,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
       const reader = await context.newPage();
       await servePublic(reader, site, 'https://fixture.test');
       await reader.goto('https://fixture.test/posts/c/');
-      expect(await clip(reader)).toBe('echo hi');
+      expect(await readClipboard(reader)).toBe('echo hi');
     } finally {
       await context.close();
       site.cleanup();
@@ -3151,11 +3222,11 @@ ctaText: { text: "Start here", url: "/start-here/" }
     }
   });
 
-  test("copying skips line numbers by what can't be selected: Hugo's classless inline ones", async ({ browser }) => {
+  test("copying skips line numbers by what can't be selected: Hugo's classless inline ones", { tag: '@clipboard' }, async ({ browser, browserName }) => {
     // without the theme's markup config but with inline line numbers, Hugo writes each number as a classless
     // span styled user-select: none — code-copy.js's other test of a line number
     const site = buildSite({ config: `${BASE}mainSections = ["posts"]\n[markup.highlight]\n  lineNumbersInTable = false\n`, files: codeSiteFiles(fence('go {linenos=true}', 'a := 1\nb := 2\n')) });
-    const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+    const context = await browser.newContext({ permissions: clipboardPermissions(browserName) });
     try {
       expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
       const html = site.read('posts/c/index.html');
@@ -3165,7 +3236,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
       await servePublic(page, site, 'https://fixture.test');
       await page.goto('https://fixture.test/posts/c/');
       await page.locator('.prose .code-copy').click();
-      expect(await clip(page)).toBe('a := 1\nb := 2');
+      expect(await readClipboard(page)).toBe('a := 1\nb := 2');
     } finally {
       await context.close();
       site.cleanup();
@@ -3467,7 +3538,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
 
   // Theme strings. The theme ships English only (i18n/en.toml) and Hugo falls back to the site's
   // default language for a string a language lacks, never to English: a site whose language has no
-  // i18n file of its own gets every label empty (no Subscribe, "2 " for "2 min read", empty
+  // i18n file of its own gets every label empty (no "From" on the homepage, "2 " for "2 min read", empty
   // aria-labels). head.html warns, with an ID (`neel-i18n`) a site can silence.
   const THEME_STRINGS = fs.readFileSync(path.join(THEME_ROOT, 'i18n/en.toml'), 'utf8');
   const NO_STRINGS = (lang) => `Neel: no theme strings for language "${lang}". Copy the theme's i18n/en.toml to your site's i18n/${lang}.toml and translate it (for a regional English such as en-gb, a straight copy works).`;
@@ -3491,7 +3562,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
         // every page asks for a label, and Hugo prints the warning once
         expect(lax.log.split('no theme strings').length - 1, `${lang}: warnings printed`).toBe(1);
         // what it warns about: the labels really are empty
-        expect(lax.read('index.html'), lang).toContain('class="nav-editorial-cta"></a>');
+        expect(lax.read('index.html'), lang).toContain('<p class="home-source"> <a');
         expect(lax.read('posts/e/index.html'), lang).toContain('<span>1 </span>'); // "1 min read" without its label
       } finally {
         strict.cleanup();
@@ -3502,7 +3573,7 @@ ctaText: { text: "Start here", url: "/start-here/" }
 
   test("the site's own copy of en.toml for its language builds clean and renders the labels, the essay's breadcrumb among them", () => {
     const translations = THEME_STRINGS
-      .replace(/^subscribe\s*=.*$/m, 'subscribe = "S\'abonner"')
+      .replace(/^leadFrom\s*=.*$/m, 'leadFrom = "D\'après"')
       .replace(/^breadcrumb\s*=.*$/m, 'breadcrumb = "Fil d\'Ariane"');
     expect(translations).toContain('breadcrumb = "Fil d\'Ariane"'); // the copy has the key to translate
     const langs = ['fr', 'en-gb'];
@@ -3512,13 +3583,13 @@ ctaText: { text: "Start here", url: "/start-here/" }
       copies.forEach((site, i) => {
         expect(site.ok, `${langs[i]}: build failed:\n${site.stderr}`).toBe(true);
         expect(site.log, langs[i]).not.toContain('no theme strings');
-        expect(site.read('index.html'), langs[i]).toContain('class="nav-editorial-cta">Subscribe</a>');
+        expect(site.read('index.html'), langs[i]).toContain('<p class="home-source">From <a');
         expect(site.read('posts/e/index.html'), langs[i]).toContain('<span>1 min read</span>');
         expect(site.read('posts/e/index.html'), langs[i]).toContain('<nav class="article-breadcrumb" aria-label="Breadcrumb">');
       });
       // …and they are the site's: translated, the translations show
       expect(translated.ok, `build failed:\n${translated.stderr}`).toBe(true);
-      expect(translated.read('index.html')).toContain('class="nav-editorial-cta">S&#39;abonner</a>');
+      expect(translated.read('index.html')).toContain('<p class="home-source">D&#39;après <a');
       expect(translated.read('posts/e/index.html')).toContain('<nav class="article-breadcrumb" aria-label="Fil d&#39;Ariane">');
     } finally {
       copies.forEach((site) => site.cleanup());
@@ -3536,11 +3607,11 @@ ctaText: { text: "Start here", url: "/start-here/" }
     }
   });
 
-  test('the warning holds with enableMissingTranslationPlaceholders, where a missing label is "[i18n] subscribe", not empty', () => {
+  test('the warning holds with enableMissingTranslationPlaceholders, where a missing label is "[i18n] leadFrom", not empty', () => {
     const marked = langSite('fr', { config: 'enableMissingTranslationPlaceholders = true\n', args: ['--panicOnWarning=false'] });
     try {
       expect(marked.ok, `build failed:\n${marked.stderr}`).toBe(true);
-      expect(marked.read('index.html')).toContain('class="nav-editorial-cta">[i18n] subscribe</a>');
+      expect(marked.read('index.html')).toContain('<p class="home-source">[i18n] leadFrom <a');
       expect(marked.log).toContain(NO_STRINGS('fr'));
     } finally {
       marked.cleanup();
@@ -3562,9 +3633,9 @@ ctaText: { text: "Start here", url: "/start-here/" }
       expect(frDefault.ok, `build failed:\n${frDefault.stderr}`).toBe(true);
       expect(frDefault.log).toContain(NO_STRINGS('fr'));
       expect(frDefault.log).not.toContain('language "en"');
-      expect(frDefault.read('en/index.html')).toContain('class="nav-editorial-cta">Subscribe</a>');
+      expect(frDefault.read('en/index.html')).toContain('<p class="home-source">From <a');
       expect(enDefault.ok, `build failed under --panicOnWarning:\n${enDefault.stderr}`).toBe(true);
-      expect(enDefault.read('fr/index.html')).toContain('class="nav-editorial-cta">Subscribe</a>');
+      expect(enDefault.read('fr/index.html')).toContain('<p class="home-source">From <a');
     } finally {
       frDefault.cleanup();
       enDefault.cleanup();
@@ -4548,6 +4619,336 @@ ctaText: { text: "Start here", url: "/start-here/" }
   // Public issue unseen-ants/hugo-theme-neel#2: the dates people read were written in US layouts, so an en-gb site
   // still read "March 31, 2026". They come from _partials/date.html now, in the locale's own order and the language's
   // month names (a regional locale counts from Hugo 0.161; 0.161.0 to 0.162.0 drop its medium date's month, so the floor is 0.162.1). The machine dates stay as they were.
+  // ── The Neel homepage, on the sites the exampleSite is not ────────────────────────────────────────
+  // tests/home.spec.js reads the demo's own: seven essays, every setting there. Built here: more essays, fewer, none,
+  // the ones an author forgets a field on, and a site that sets nothing.
+  const HOME = `${BASE}mainSections = ["posts"]\n`;
+  const homeEssay = (n, front = '') => [`content/posts/e${n}.md`, `---\ntitle: "Essay ${n}"\ndate: 2025-${String(n).padStart(2, '0')}-10\ntags: ["Topic ${n % 3}"]\n${front}---\n\nBody of essay ${n}.\n`];
+  const homeEssays = (...ns) => Object.fromEntries(ns.map((n) => homeEssay(n)));
+  /** What the built homepage says: the line, its source, the tiles' titles and top lines, the last tile. */
+  const homeOf = (site) => {
+    const html = site.read('index.html');
+    const text = (re) => [...html.matchAll(re)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+    const titles = text(/<h2 class="home-tile-title">([\s\S]*?)<\/h2>/g);
+    return {
+      line: text(/<h1 class="home-line">([\s\S]*?)<\/h1>/g)[0],
+      source: text(/<p class="home-source">([\s\S]*?)<\/p>/g)[0],
+      essays: titles.slice(0, -1),
+      still: html.includes('home-tile--still'), // the last tile has no essay to name, so it doesn't open
+      rest: [titles.at(-1), ...text(/home-tile--more[\s\S]*?<p class="home-tile-summary">([\s\S]*?)<\/p>/g)],
+      tops: text(/<p class="home-tile-top">([\s\S]*?)<\/p>/g),
+      topics: text(/<ul>([\s\S]*?)<\/ul>\s*<\/nav>/g)[0],
+    };
+  };
+  const built = (options) => {
+    const site = buildSite(options);
+    if (!site.ok) { site.cleanup(); throw new Error(`build failed:\n${site.stderr}`); }
+    return site;
+  };
+
+  test('publishing an essay moves the Neel homepage on by itself: a tile each along, the next one, the line; a draft shows nowhere', () => {
+    const files = { ...homeEssays(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), ...Object.fromEntries([homeEssay(12, 'draft: true\nlead_line: "A new line."\n')]) };
+    const before = built({ config: HOME, files });
+    const after = built({ config: HOME, files: { ...files, ...Object.fromEntries([homeEssay(12, 'draft: false\nlead_line: "A new line."\n')]) } });
+    try {
+      const was = homeOf(before);
+      expect(was.essays).toEqual(['Essay 10', 'Essay 9', 'Essay 8', 'Essay 7', 'Essay 6']); // the line is Essay 11's
+      expect(was.rest).toEqual(['All essays →', 'Next: Essay 5']);
+      expect(was.tops[0]).toBe('Topic 1 · Oct 2025 · 1 min');
+      expect(before.read('index.html')).not.toMatch(/Essay 12|A new line/);
+      const now = homeOf(after);
+      expect(now.essays).toEqual(['Essay 11', 'Essay 10', 'Essay 9', 'Essay 8', 'Essay 7']);
+      expect(now.rest).toEqual(['All essays →', 'Next: Essay 6']);
+      expect([now.line, now.source]).toEqual(['A new line.', 'From Essay 12, 1 min']);
+    } finally {
+      before.cleanup();
+      after.cleanup();
+    }
+  });
+
+  test("the Neel homepage's line: the newest featured essay, else the newest with a lead_line, else the newest essay's title", () => {
+    const pages = (...fronts) => Object.fromEntries(fronts.map((front, i) => homeEssay(i + 1, front)));
+    const cases = [
+      ['no essay names itself', HOME, pages('', '', ''), 'Essay 3', 'From Essay 3, 1 min'],
+      ['a lead_line left empty is none', HOME, pages('', 'lead_line: "Two says."\n', 'lead_line: ""\n'), 'Two says.', 'From Essay 2, 1 min'],
+      ['a lead_line on an older one', HOME, pages('', 'lead_line: "Two says."\n', ''), 'Two says.', 'From Essay 2, 1 min'],
+      ['the newest of two featured, over a newer lead_line', HOME, pages('featured: true\nlead_line: "One."\n', 'featured: true\nlead_line: "Two."\n', 'lead_line: "Three."\n'), 'Two.', 'From Essay 2, 1 min'],
+      ['a featured essay with no lead_line', HOME, pages('featured: true\n', '', 'lead_line: "Three."\n'), 'Essay 1', 'From Essay 1, 1 min'],
+      ['featuredPostsCount = 0 passes over featured', `${HOME}[params]\n  featuredPostsCount = 0\n`, pages('featured: true\nlead_line: "One."\n', 'lead_line: "Two."\n', ''), 'Two.', 'From Essay 2, 1 min'],
+    ];
+    // whichever essay the line is from has no tile
+    const others = { 'Essay 1': ['Essay 3', 'Essay 2'], 'Essay 2': ['Essay 3', 'Essay 1'], 'Essay 3': ['Essay 2', 'Essay 1'] };
+    for (const [name, config, files, line, source] of cases) {
+      const site = built({ config, files });
+      try {
+        const home = homeOf(site);
+        expect([home.line, home.source], name).toEqual([line, source]);
+        expect(home.essays, name).toEqual(others[source.match(/Essay \d/)[0]]);
+      } finally {
+        site.cleanup();
+      }
+    }
+  });
+
+  test('a Neel homepage with few essays, one more than its tiles, or none', () => {
+    const three = built({ config: HOME, files: homeEssays(1, 2, 3) });
+    const one = built({ config: HOME, files: homeEssays(1) });
+    const six = built({ config: HOME, files: homeEssays(1, 2, 3, 4, 5, 6) });
+    const seven = built({ config: HOME, files: homeEssays(1, 2, 3, 4, 5, 6, 7) });
+    const oldest = built({ config: HOME, files: { ...homeEssays(2, 3, 4, 5, 6, 7), ...Object.fromEntries([homeEssay(1, 'featured: true\n')]) } });
+    const fewer = built({ config: `${HOME}[params]\n  latestPostsDesktop = 2\n`, files: homeEssays(1, 2, 3, 4) });
+    const many = built({ config: `${HOME}[params]\n  latestPostsDesktop = 9\n`, files: homeEssays(1, 2, 3, 4, 5, 6, 7) });
+    const none = built({ config: `${HOME}[params]\n  tagline = "Nothing written yet"\n` });
+    const bare = built({ config: HOME });
+    try {
+      expect([homeOf(three).essays, homeOf(three).rest]).toEqual([['Essay 2', 'Essay 1'], ['All essays →']]);
+      expect([homeOf(one).essays, homeOf(one).rest], 'an only essay is the line, and a tile too').toEqual([['Essay 1'], ['All essays →']]);
+      expect([homeOf(six).essays.length, homeOf(six).rest], 'the line and five tiles show all six').toEqual([5, ['All essays →']]);
+      expect(homeOf(seven).rest, 'one more than the page shows: the last tile names it').toEqual(['All essays →', 'Next: Essay 1']);
+      expect(homeOf(oldest).rest, 'the oldest is in the sky, so the next is the one before it').toEqual(['All essays →', 'Next: Essay 2']);
+      expect([homeOf(fewer).essays, homeOf(fewer).rest]).toEqual([['Essay 3', 'Essay 2'], ['All essays →', 'Next: Essay 1']]);
+expect([one, three, six, seven, oldest, fewer].map((site) => homeOf(site).still), 'with none to name it stays shut').toEqual([true, true, true, false, false, false]);
+      expect(homeOf(many).essays, 'there are five essay tiles, whatever it asks for').toHaveLength(5);
+      expect(homeOf(none).line).toBe('Nothing written yet');
+      expect(homeOf(bare).line).toBe('Fixture');
+      for (const site of [none, bare]) {
+        const html = site.read('index.html');
+        expect(html).not.toMatch(/home-source|home-tiles|home-topics-list|home-note|nav-icon|nav-intro|nav-burger|href=""/);
+        expect(html).toContain('class="home-strip"');
+      }
+    } finally {
+      for (const site of [three, one, six, seven, oldest, fewer, many, none, bare]) site.cleanup();
+    }
+  });
+
+  test('an essay with no date shows none on the Neel homepage, and comes after every dated one', () => {
+    const undated = (tags) => `---\ntitle: "Undated"\n${tags}---\n\nBody.\n`;
+    for (const [n, tags, top, rest] of [
+      [3, 'tags: ["Notes"]\n', 'Notes · 1 min', ['All essays →']],
+      [3, '', '1 min', ['All essays →']],
+      [7, '', 'Topic 2 · Feb 2025 · 1 min', ['All essays →', 'Next: Essay 1']],
+    ]) {
+      const site = built({ config: HOME, files: { ...homeEssays(...Array.from({ length: n }, (_, i) => i + 1)), 'content/posts/undated.md': undated(tags) } });
+      try {
+        const home = homeOf(site);
+        expect(home.tops.at(-1)).toBe(top);
+        expect(home.rest).toEqual(rest);
+        expect(site.read('index.html')).not.toContain('0001');
+      } finally {
+        site.cleanup();
+      }
+    }
+  });
+
+  test('a menu entry for the search page is the phone icon however its url is written', () => {
+    const files = { ...homeEssays(1), 'content/search.md': '---\ntitle: "Search"\ntype: search\n---\n' };
+    for (const target of ['pageRef = "/search"', 'url = "/search/"', 'url = "/search"', 'url = "search"']) {
+      const site = built({ config: `${HOME}[[menus.main]]\n  name = "Essays"\n  pageRef = "/posts"\n[[menus.main]]\n  name = "Search"\n  ${target}\n`, files });
+      try {
+        const html = site.read('search/index.html');
+        expect(html, target).toMatch(/<a href="[^"]*" class="nav-icon nav-icon--search active" aria-label="Search" title="Search" aria-current="page">/);
+        expect(html.match(/<div class="nav-mobile-menu"[\s\S]*?<\/div>/)[0], target).not.toContain('Search');
+      } finally {
+        site.cleanup();
+      }
+    }
+  });
+
+  test('a header with too much in it grows, and never runs off the top or into the sky', async ({ page }) => {
+    const words = ['Essays', 'Topics', 'About', 'Projects', 'Speaking', 'Reading', 'Search'];
+    const menu = words.map((w) => `[[menus.main]]\n  name = "${w}"\n  url = "/${w.toLowerCase()}/"\n`).join('');
+    const site = built({ config: `${HOME}[params]\n  brand = "Bartholomew Featherstonehaugh"\n  intro = "Platform engineer. Notes on the small decisions that compound, and on the ones that do not."\n${menu}`, files: homeEssays(1, 2) });
+    try {
+      await servePublic(page, site);
+      for (const width of [1100, 820, 769, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('http://fixture.test/');
+        await page.evaluate(() => document.fonts.ready);
+        const at = await page.evaluate(() => {
+          const r = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).filter((b) => b.height);
+          const texts = r('.nav-editorial-brand, .site-header .nav-intro, .nav-editorial-links a');
+          return { top: Math.min(...texts.map((b) => b.top)), bottom: Math.max(...texts.map((b) => b.bottom)), header: r('.site-header')[0].bottom };
+        });
+        expect(at.top, `${width}px: from the top of the page`).toBeGreaterThanOrEqual(0);
+        expect(at.bottom, `${width}px: inside the header`).toBeLessThanOrEqual(at.header + 0.5);
+      }
+    } finally {
+      site.cleanup();
+    }
+  });
+
+  test('the Neel homepage leaves out what a site has not set: topics, the email, the feed, the row itself', () => {
+    const untagged = { 'content/posts/a.md': '---\ntitle: "A"\ndate: 2026-01-01\n---\n\nBody.\n' };
+    const noFeed = '[outputs]\n  home = ["HTML"]\n';
+    const email = '[params.social]\n  email = "mira@example.org"\n';
+    const row = (site) => (site.read('index.html').match(/<div class="home-topics">[\s\S]*?<\/ul>\s*(?:<\/nav>\s*)?<\/div>/) || [''])[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const cases = [
+      ['nothing to show', `${HOME}${noFeed}`, untagged, ''],
+      ['the feed alone', HOME, untagged, 'RSS'],
+      ['the email alone', `${HOME}${noFeed}${email}`, untagged, 'mira@example.org'],
+      // written twice, before the address and after it: CSS shows one (home.spec.js)
+      ['the feed and the email', `${HOME}${email}`, untagged, 'RSS mira@example.org RSS'],
+      ['the topics alone', `${HOME}${noFeed}`, homeEssays(1), 'Essays on Topic 1'],
+    ];
+    for (const [name, config, files, text] of cases) {
+      const site = built({ config, files });
+      try {
+        expect(row(site), name).toBe(text);
+        if (!text) expect(site.read('index.html'), name).not.toContain('home-topics');
+        if (files === untagged) expect(homeOf(site).tops, `${name}: an essay with no tag is dated alone`).toEqual(['Jan 2026 · 1 min']);
+      } finally {
+        site.cleanup();
+      }
+    }
+  });
+
+  test("a tile's summary is cut to about two lines, on a sentence where one fits, and an essay without one has none", () => {
+    const summaries = [
+      ['Short enough as it is.', 'Short enough as it is.'],
+      ['The first sentence fits in the tile well enough. The second goes on for long enough to run past ninety.', 'The first sentence fits in the tile well enough.'],
+      ['One sentence that goes on, and on, without a stop, for a good deal longer than the ninety characters there are.', 'One sentence that goes on, and on, without a stop, for a good deal longer than the ninety …'],
+      ['Q&A: is a "quoted" word, or two of them, safe? This tail only makes it long enough to be cut here.', 'Q&A: is a "quoted" word, or two of them, safe?'],
+    ];
+    // where a full stop ends no sentence, or ends one too soon to say much, the cut is at a word;
+    // a sentence of just ninety characters is kept whole
+    const traps = [
+      ['Too short. A first sentence under forty characters says too little, so the cut is made at a word instead.', 'Too short. A first sentence under forty characters says too little, so the cut is made at …'],
+      ['We stopped guessing at capacity one quarter and measured it, and the bill fell by a third. Then we asked why.', 'We stopped guessing at capacity one quarter and measured it, and the bill fell by a third.'], // 90 to the stop
+      ['Use tools, e.g. a hammer, whenever the wall in front of you is longer than ninety characters or so.', 'Use tools, e.g. a hammer, whenever the wall in front of you is longer than ninety …'],
+      ['What we learned the week we handed the pager over to Dr. Okonjo and went to lunch without a phone.', 'What we learned the week we handed the pager over to Dr. Okonjo and went to lunch without …'],
+    ];
+    // (essay 12 is the line's, so each of the others has a tile)
+    const trapped = built({ config: HOME, files: { ...homeEssays(12), ...Object.fromEntries(traps.map(([summary], i) => homeEssay(i + 1, `summary: ${JSON.stringify(summary)}\n`))) } });
+    try {
+      const said = [...trapped.read('index.html').matchAll(/<p class="home-tile-summary">([\s\S]*?)<\/p>/g)].map((m) => m[1]).reverse();
+      expect(said).toEqual(traps.map(([, cut]) => cut));
+    } finally {
+      trapped.cleanup();
+    }
+    const files = Object.fromEntries(summaries.map(([summary], i) => homeEssay(i + 1, `summary: ${JSON.stringify(summary)}\n`)));
+    const site = built({ config: HOME, files: { ...files, ...homeEssays(5, 12) } });
+    try {
+      const html = site.read('index.html');
+      expect(html.match(/class="home-tile-summary"/g)).toHaveLength(4); // none on essay 5
+      const said = [...html.matchAll(/<p class="home-tile-summary">([\s\S]*?)<\/p>/g)]
+        .map((m) => m[1].replace(/&amp;/g, '&').replace(/&#34;|&quot;/g, '"')).reverse();
+      expect(said).toEqual(summaries.map(([, cut]) => cut));
+    } finally {
+      site.cleanup();
+    }
+  });
+
+  test('a very long title, or a long word, stays inside its tile at every width, at rest and highlighted', async ({ page }) => {
+    const LONG = 'What the Quarterly Capacity Review Never Tells You About the Services Nobody Remembers Owning Any More';
+    const front = (n, title) => [`content/posts/e${n}.md`, `---\ntitle: "${title}"\ndate: 2025-0${n}-10\ntags: ["Platform Engineering"]\nsummary: "A summary of a usual sort of length, which a tile that is pointed at has to show."\n---\n\nBody.\n`];
+    // tile 4 is the narrowest of the five
+    const site = built({ config: HOME, files: Object.fromEntries([front(6, 'The one in the sky'), front(5, LONG), front(4, 'Infrastructureverantwortlichkeiten'), front(3, LONG), front(2, LONG), front(1, 'Short')]) });
+    try {
+      await servePublic(page, site);
+      await page.goto('http://fixture.test/');
+      await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
+      await page.evaluate(() => document.fonts.ready);
+      const over = () => page.evaluate(() => {
+        const bad = [];
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth) bad.push('the page scrolls sideways');
+        for (const tile of document.querySelectorAll('.home-tile')) {
+          const box = tile.getBoundingClientRect();
+          const foot = tile.querySelector('.home-tile-foot')?.getBoundingClientRect();
+          const end = foot?.height ? foot.top : box.bottom;
+          if (foot?.height && foot.bottom > box.bottom - 8) bad.push(`${tile.className}: the reading time`);
+          for (const el of tile.querySelectorAll('.home-tile-top, .home-tile-title, .home-tile-summary')) {
+            const r = el.getBoundingClientRect();
+            if (r.height && (r.bottom > end + 0.5 || el.scrollWidth > el.clientWidth + 1)) bad.push(`${tile.className}: ${el.className}`);
+          }
+        }
+        return bad;
+      });
+      for (const width of [1440, 1100, 1940, 1099, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.mouse.move(0, 0);
+        expect(await over(), `${width}px at rest`).toEqual([]);
+        if (width < 1100) continue;
+        for (const n of [0, 1, 2, 3, 4]) {
+          await page.locator('.home-tile').nth(n).hover();
+          await expect(page.locator('.home-tile').nth(n).locator('.home-tile-summary')).toBeVisible();
+          await expect(page.locator('.home-tiles.is-moving')).toHaveCount(0);
+          expect(await over(), `${width}px, tile ${n + 1} highlighted`).toEqual([]);
+        }
+      }
+    } finally {
+      site.cleanup();
+    }
+  });
+
+  test('with no older essay to name, the last tile keeps its width, and pointed at it moves its arrow on', async ({ page }) => {
+    const site = built({ config: HOME, files: homeEssays(1, 2, 3, 4, 5, 6) });
+    try {
+      await servePublic(page, site);
+      const last = page.locator('.home-tile--more');
+      const read = () => last.evaluate((e) => ({ arrow: new DOMMatrix(getComputedStyle(e.querySelector('.home-tile-arrow')).transform).e, ground: getComputedStyle(e).backgroundColor, widths: [...e.parentElement.children].map((t) => t.offsetWidth) }));
+      const away = () => page.mouse.move(700, 200);
+      for (const width of [1100, 1440, 1940]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('http://fixture.test/');
+        await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
+        await page.evaluate(() => document.fonts.ready);
+        const rest = await read();
+        expect([rest.arrow, rest.ground], `${width}px`).toEqual([0, 'rgb(60, 26, 11)']);
+        await last.hover();
+        expect(await read(), `${width}px, pointed at`).toEqual({ ...rest, arrow: 8 });
+        await away();
+        await page.locator('.home-tile').nth(4).locator('a').focus();
+        await page.keyboard.press('Tab');
+        await expect.poll(read, `${width}px, by the keyboard`).toEqual({ ...rest, arrow: 8 });
+      }
+      await expect(last.getByRole('link', { name: 'All essays →', exact: true })).toHaveCount(1);
+      await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+      expect((await read()).arrow, 'right to left, the other way').toBe(-8);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect((await read()).arrow).toBe(0);
+    } finally {
+      site.cleanup();
+    }
+  });
+
+  test('a full row of five tiles and a last one darkens from the first to the last, by day and in the dark', async ({ page }) => {
+    const site = built({ config: HOME, files: homeEssays(1, 2, 3, 4, 5, 6, 7) });
+    const [ink, cream] = ['rgb(13, 30, 53)', 'rgb(239, 230, 212)'];
+    try {
+      await servePublic(page, site);
+      for (const [colorScheme, grounds, dark] of [
+        ['light', ['236, 199, 175', '224, 167, 133', '210, 135, 94', '143, 68, 35', '115, 53, 25', '60, 26, 11'], 3],
+        ['dark', ['154, 79, 44', '127, 63, 32', '101, 48, 24', '77, 36, 17', '57, 26, 12', '36, 16, 6'], 0],
+      ]) {
+        await page.emulateMedia({ colorScheme });
+        await page.goto('http://fixture.test/');
+        expect(await page.evaluate(() => [...document.querySelectorAll('.home-tile')].map((t) => [getComputedStyle(t).backgroundColor, getComputedStyle(t.querySelector('a')).color])), colorScheme)
+          .toEqual(grounds.map((g, i) => [`rgb(${g})`, i < dark ? ink : cream]));
+      }
+    } finally {
+      site.cleanup();
+    }
+  });
+
+  test('under a base URL subpath every link and picture of the Neel homepage and the header stays under it', async ({ page }) => {
+    const site = built({
+      config: `${HOME.replace('example.org/', 'example.org/sub/')}[[menu.main]]\n  name = "Search"\n  pageRef = "/search"\n[params.social]\n  email = "mira@example.org"\n`,
+      files: { ...homeEssays(1, 2, 3, 4, 5, 6), 'content/search.md': '---\ntitle: "Search"\ntype: search\n---\n' },
+    });
+    try {
+      const html = site.read('index.html');
+      const urls = [...html.matchAll(/\b(?:href|src)="(\/[^"]*)"/g)].map((m) => m[1]);
+      expect(urls.filter((u) => !u.startsWith('/sub/'))).toEqual([]);
+      for (const url of ['/sub/posts/e6/', '/sub/posts/', '/sub/tags/topic-0/', '/sub/index.xml', '/sub/search/']) expect(urls).toContain(url);
+      expect(html).toMatch(/<img class="home-piece" src="\/sub\/img\/meenakari-piece\.[0-9a-f]+\.svg"/);
+      expect(html).toMatch(/<a href="\/sub\/search\/" class="nav-icon nav-icon--search" aria-label="Search"/);
+      const css = site.read(html.match(/href="\/sub\/(css\/neel\.min\.[0-9a-f]+\.css)"/)[1]);
+      expect(css).toMatch(/--lattice:\s*url\("?\/sub\/img\/lattice-tile\.[0-9a-f]+\.svg/);
+    } finally {
+      site.cleanup();
+    }
+  });
+
   test("dates follow the site's locale: US by default, day first on en-gb, German on de; datetime= unchanged", () => {
     const files = {
       'content/posts/a.md': '---\ntitle: "A"\ndate: 2026-03-31\ntags: ["Platform"]\n---\n\nA.\n',
@@ -4558,11 +4959,14 @@ ctaText: { text: "Start here", url: "/start-here/" }
     };
     const read = (config, extra = {}) => {
       const site = buildSite({ config: BASE + config, files: { ...files, ...extra } });
+      const taj = buildSite({ config: BASE + config + TAJ, files: { ...files, ...extra } });
       try {
         expect(site.ok, `build failed:\n${site.stderr}`).toBe(true);
+        expect(taj.ok, `build failed:\n${taj.stderr}`).toBe(true);
         const text = (rel, re) => (site.read(rel).match(re) || [])[1];
-        const home = site.read('index.html');
+        const home = taj.read('index.html');
         return {
+          tiles: [...site.read('index.html').matchAll(/home-tile-top"><span class="home-tile-topic"><b>Platform<\/b> ·<\/span> ([^<]*)</g)].map((m) => m[1]),
           byline: text('posts/a/index.html', /<time datetime="2026-03-31">([^<]*)</),
           updated: text('about/index.html', /page-updated">[^<]*<time datetime="2026-03-31">([^<]*)</),
           now: text('now/index.html', /now-stamp-date" datetime="2026-03-31">([^<]*)</),
@@ -4573,20 +4977,21 @@ ctaText: { text: "Start here", url: "/start-here/" }
         };
       } finally {
         site.cleanup();
+        taj.cleanup();
       }
     };
     expect(read(''), 'English, no locale: as before').toEqual({
-      byline: 'March 31, 2026', updated: 'March 31, 2026', now: 'March 31, 2026', journal: 'March 2026',
+      tiles: ['Mar 2026'], byline: 'March 31, 2026', updated: 'March 31, 2026', now: 'March 31, 2026', journal: 'March 2026',
       list: ['Mar 31', 'Mar 5'], phone: ['Mar 31, 2026', 'Mar 5, 2026'], archive: ['Mar 31', 'Mar 05'],
     });
     // a German site brings its own strings, as the theme's warning asks; the dates need none of them
     const de = { 'i18n/de.toml': fs.readFileSync(path.join(THEME_ROOT, 'i18n', 'en.toml'), 'utf8') };
     expect(read('defaultContentLanguage = "de"\n[languages.de]\nweight = 1\n', de), 'German').toEqual({
-      byline: '31. März 2026', updated: '31. März 2026', now: '31. März 2026', journal: 'März 2026',
+      tiles: ['Mär 2026'], byline: '31. März 2026', updated: '31. März 2026', now: '31. März 2026', journal: 'März 2026',
       list: ['31.03.', '05.03.'], phone: ['31.03.2026', '05.03.2026'], archive: ['Mär 31', 'Mär 05'],
     });
     expect(read('locale = "en-gb"\n'), 'British English').toEqual({
-      byline: '31 March 2026', updated: '31 March 2026', now: '31 March 2026', journal: 'March 2026',
+      tiles: ['Mar 2026'], byline: '31 March 2026', updated: '31 March 2026', now: '31 March 2026', journal: 'March 2026',
       list: ['31 Mar', '5 Mar'], phone: ['31 Mar 2026', '5 Mar 2026'], archive: ['Mar 31', 'Mar 05'],
     });
   });

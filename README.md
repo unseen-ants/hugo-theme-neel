@@ -1,14 +1,14 @@
 # Neel
 
-An editorial Hugo theme for essays and notes: a deep-indigo ground, a terracotta accent, Fraunces italic for display and a meenakari texture in the margins.
+An editorial Hugo theme for essays and notes: indigo and terracotta, big quiet type and a meenakari texture in the margins.
 
-![The Neel homepage: an italic headline on a deep-indigo ground with one word in terracotta, an identity card beside it and the start of the essay list below.](https://raw.githubusercontent.com/unseen-ants/hugo-theme-neel/main/images/screenshot.png)
+![The Neel homepage: one line from an essay in very large type on a pale indigo sky, a strip of indigo lattice with a meenakari piece, and a row of terracotta tiles for the newest essays.](https://raw.githubusercontent.com/unseen-ants/hugo-theme-neel/main/images/screenshot.png)
 
 [Live demo](https://unseen-ants.github.io/hugo-theme-neel/). Requires Hugo 0.162.1 or newer.
 
 ## What you get
 
-- **A homepage built around you:** a headline, an identity card and your latest essays, with one pinned on top.
+- **A homepage that keeps itself up to date:** one line from an essay you pick, set very large, over a row of tiles for your newest essays. Its colours follow the reader's morning, day or dark mode.
 - **Essays made for long reading:** a table of contents, bylines, series, previous and next links, and an optional Listen player for a narration.
 - **Topics without upkeep:** an essay's first tag is its topic, and the topic pages build themselves.
 - **Two palettes:** Neel (indigo and terracotta) and Taj (ivory marble and jade), chosen per site, per section or per page.
@@ -56,10 +56,8 @@ A new site with one essay, in six steps. You need [Hugo](https://gohugo.io/insta
 
    [params]
      author = "Your Name"
+     intro = "One line about you, beside your name on every page."
      description = "One line about the site."
-
-     [params.masthead]
-       who = "One line about you."
 
    [[menu.main]]
      name = "Essays"
@@ -67,22 +65,19 @@ A new site with one essay, in six steps. You need [Hugo](https://gohugo.io/insta
      weight = 10
    ```
 
-3. **Give the homepage a headline.** Create `content/_index.md`:
-
-   ```yaml
-   ---
-   headline: 'I write about <span class="hl">quiet</span> systems.'
-   standfirst: "A sentence or two under the headline."
-   ---
-   ```
-
-4. **Start an essay.**
+3. **Start an essay.**
 
    ```bash
    hugo new posts/my-first-essay.md
    ```
 
    Open `content/posts/my-first-essay.md`, write under the front matter, and give it a tag or two: `tags: ["Platform"]`.
+
+4. **Pick a line for the homepage.** Add the essay's best sentence to its front matter, and the homepage opens with it (without one, it opens with the essay's title):
+
+   ```yaml
+   lead_line: "Priorities are whatever the hours say they are."
+   ```
 
 5. **Look at it.** A new essay is a draft, so ask for drafts:
 
@@ -133,10 +128,12 @@ Then import the theme in `hugo.toml`. A module needs no `theme =` line:
 ```toml
 [module]
   [[module.imports]]
-    path = "github.com/unseen-ants/hugo-theme-neel"
+    path = "github.com/unseen-ants/hugo-theme-neel/v2"
 ```
 
 Hugo fetches the theme the first time it builds the site, for example with `hugo server`. To move to a newer release later, run `hugo mod get -u`.
+
+The `/v2` is the theme's major version, and Go needs it in the path. Without it Hugo installs the last 1.x release, and `hugo mod get -u` never crosses from 1.x to 2.x by itself: see [Coming from the earlier homepage](#coming-from-the-earlier-homepage).
 
 ### Run the example site
 
@@ -165,16 +162,14 @@ mainSections = ["posts"]    # where your essays live: set it (below)
 
 [params]
   brand  = "Your Name"      # nav brand; falls back to the site title
-  author = "Your Name"      # masthead identity (monogram = first letter)
+  author = "Your Name"      # who the site is by, for search engines and feeds
+  intro  = "One line about you."             # beside the brand, on every page
   description = "One line about the site."   # fallback meta description + JSON-LD
 
-  [params.masthead]         # the homepage's identity card
-    who = "One line about you."
-
   [params.social]
-    email = "you@example.org"
-    github = "https://github.com/you"
-    linkedin = "https://linkedin.com/in/you"
+    email = "you@example.org"                 # an icon in the header
+    linkedin = "https://linkedin.com/in/you"  # another
+    github = "https://github.com/you"         # in the footer
 
 [[menu.main]]
   name = "Essays"
@@ -188,9 +183,9 @@ Every `[params]` key the theme reads, and every front-matter key, is in the [Con
 
 **1. `[markup] _merge = "deep"`.** Hugo merges a theme's `params` and menus into your site, but **not** its `[markup]` settings. With this line you get the theme's markup defaults: standalone images become `<figure>` with a caption from the image title, and code blocks are highlighted in the theme's palette.
 
-**2. `mainSections`.** Essays live in your site's main sections, Hugo's [`mainSections`](https://gohugo.io/configuration/all/#mainsections). **Set it**, even if your essays are in `content/posts/`: `mainSections = ["posts"]`, or `["blog"]`, or `["posts", "notes"]`. Left unset, Hugo picks whichever section has the most pages, so a journal or projects section that outgrows the essays takes over the homepage and the essay layout. The pages in those sections get the essay layout, the homepage list and the archive links.
+**2. `mainSections`.** Essays live in your site's main sections, Hugo's [`mainSections`](https://gohugo.io/configuration/all/#mainsections). **Set it**, even if your essays are in `content/posts/`: `mainSections = ["posts"]`, or `["blog"]`, or `["posts", "notes"]`. Left unset, Hugo picks whichever section has the most pages, so a journal or projects section that outgrows the essays takes over the homepage and the essay layout. The pages in those sections get the essay layout, a place on the homepage and the archive links.
 
-**3. `pageRef` in menus.** The nav bar and its phone menu list your `main` menu. Prefer `pageRef` to `url` in your menu entries (`pageRef = "/posts"`). Hugo then links each entry to its page's own URL, which stays correct when the site is served from a subpath (`baseURL = "https://example.org/blog/"`) or has a language prefix; a `url` is used as written.
+**3. `pageRef` in menus.** The header and its phone menu list your `main` menu. An entry for the [search page](#search-pagefind) becomes a Search icon on a phone, outside the menu. Prefer `pageRef` to `url` in your menu entries (`pageRef = "/posts"`). Hugo then links each entry to its page's own URL, which stays correct when the site is served from a subpath (`baseURL = "https://example.org/blog/"`) or has a language prefix; a `url` is used as written.
 
 **4. The `series` and `author` taxonomies.** Bylines, author pages and "In this series" come from two taxonomies. Declare them alongside `tags`:
 
@@ -201,7 +196,7 @@ Every `[params]` key the theme reads, and every front-matter key, is in the [Con
   author = "authors"   # front matter: authors: ["Your Name", "A Guest"]
 ```
 
-**5. RSS on the home page.** The Subscribe link, the footer's RSS link and each page's feed `<link rel="alternate">` need the RSS output, which Hugo gives the home page unless you change it. A site that turns it off (`[outputs] home = ["HTML"]`) loses all three.
+**5. RSS on the home page.** The homepage's RSS link, the footer's and each page's feed `<link rel="alternate">` need the RSS output, which Hugo gives the home page unless you change it. A site that turns it off (`[outputs] home = ["HTML"]`) loses all three.
 
 ### Every Hugo setting the theme reads
 
@@ -210,8 +205,8 @@ Every `[params]` key the theme reads, and every front-matter key, is in the [Con
 | `mainSections` | Which sections hold essays, as above. |
 | `[markup]` | `_merge = "deep"` takes the theme's markup defaults, as above. |
 | `[taxonomies]` | `tag` for topics; `series` and `author` for series and bylines, as above. |
-| `[menu]` | The `main` menu is the nav bar, as above. |
-| `[outputs]` | RSS on the home page, for the Subscribe link, as above. |
+| `[menu]` | The `main` menu is the header's, as above. |
+| `[outputs]` | RSS on the home page, for the RSS links, as above. |
 | `title` | The brand when `params.brand` is unset, every page's `<title>`, `og:site_name`, the JSON-LD publisher and the feeds' titles. |
 | `baseURL` | Canonical and Open Graph URLs, feeds, JSON-LD and share images. A subpath works, as above. |
 | `[pagination]` | Hugo's own: `pagerSize` sets how many essays a page of the archive, a tag, a series or an author lists (10 unless you change it). |
@@ -226,10 +221,43 @@ To add something to every page's `<head>` (a verification tag, extra CSS), overr
 
 ## The homepage
 
-The homepage is `content/_index.md`. Its hero comes from the front matter; the identity card beside it, the essay list and the topics below come from your config and your content. Give it a `headline` at least: without one the page's `<h1>` is empty. The rest is optional:
+The homepage writes itself from your essays and your config, so there is nothing on it to keep up to date. From the top, on the Neel palette:
+
+- **One line from an essay**, very large on a sky with a faint cloth grain, with the essay's title and reading time under it. It is the essay's `lead_line`, or its title without one.
+- **Your newest essays** but that one, five tiles from light terracotta to dark, and a last tile that opens the archive. Point at it and it names the next essay. Publish an essay and everything moves along one.
+- **Your topics**, with an RSS link and your email address written out.
+- **A note** in your own words, if you write one.
+
+**To choose the essay at the top**, set `featured: true` in it, and write the line in `lead_line`:
+
+```yaml
+featured: true
+lead_line: "Priorities are whatever the hours say they are, whatever you tell yourself."
+```
+
+With several featured, the newest is used. With none, it is the newest essay that has a `lead_line`, else your newest essay.
+
+**The note** is the `rationale` block in `content/_index.md`. Leave it out for no note:
 
 ```yaml
 ---
+rationale:
+  label: "Why these colours"
+  body: "A paragraph, or a list of them."
+---
+```
+
+**The sky follows the reader.** It is indigo blue by day, a paler blue from 5 to 10 in the morning on the reader's own clock, and deep indigo, over darker tiles, when their device is in dark mode. Nothing is stored, and there is nothing to set. The morning blue needs one small inline script in the page: under a Content-Security-Policy that blocks inline scripts, the sky stays its daytime blue.
+
+The Neel homepage has no footer: its topics row carries the links instead. `latestPostsDesktop` shows fewer tiles, down to one.
+
+### The homepage on Taj
+
+A site whose homepage wears the [Taj palette](#two-palettes) gets a different page: a headline you write, an identity card, a list of essays with the featured ones pinned on top, your topics, and the note as a colophon that opens. The headline and the buttons come from `content/_index.md`:
+
+```yaml
+---
+skin: taj
 headline: 'I write about <span class="hl">quiet</span> systems.'  # HTML allowed; .hl = accent word
 eyebrow: "Engineering · Leadership"
 standfirst: "A sentence or two under the headline."
@@ -240,11 +268,7 @@ rationale:  { label: "Why I write here", body: ["A paragraph.", "Another."] }  #
 ---
 ```
 
-When the primary button opens the archive, the Essays heading omits the duplicate archive link. The phone list keeps its link at the end. To offer a curated path as well, add a reading-guide page and point `ctaText` at it, as the demo does with `exampleSite/content/start-here/index.md`.
-
-Each homepage row shows the first tag as the topic. Readers can find the full set of tags on the essay. The author card sits beside the headline on desktop, below the essays on tablets and below the topic links on phones.
-
-An essay with `featured: true` is pinned to the top of the homepage list (one at a time unless you raise `params.featuredPostsCount`). A hero CTA's `url` links to that page's own URL when it names a page, so a subpath `baseURL` or a language prefix is kept.
+Give it a `headline` at least: without one the page's `<h1>` is empty. When the primary button opens the archive, the Essays heading omits the duplicate archive link. A button's `url` links to that page's own URL when it names a page, so a subpath `baseURL` or a language prefix is kept.
 
 The identity card takes its portrait and a line about you from `params.masthead`, and its links from `params.social`:
 
@@ -259,7 +283,7 @@ The identity card takes its portrait and a line about you from `params.masthead`
 
 ## Essays
 
-Essays are the pages in your [main sections](#site-configuration-the-theme-relies-on). They get the essay layout, the homepage list and the archive links; every other page gets a [plainer one](#other-pages).
+Essays are the pages in your [main sections](#site-configuration-the-theme-relies-on). They get the essay layout, a place on the homepage and the archive links; every other page gets a [plainer one](#other-pages).
 
 ### Starting an essay
 
@@ -271,7 +295,8 @@ title: "Split your state by blast radius"
 date: 2026-10-12
 summary: "The standfirst under the title, and the excerpt in lists."
 tags: ["Platform", "Terraform"]   # the first tag is the topic
-featured: true                    # pinned on the homepage
+featured: true                    # the homepage opens with this essay
+lead_line: "Draw the boundary where the damage stops."   # and with this line of it
 ---
 ```
 
@@ -315,7 +340,7 @@ The full rules, a Markdown caption and the one link form to avoid (`../`) are un
 
 ### Feeds
 
-Feeds list essays only: the home feed (what Subscribe links to) and the tag, series and author feeds leave out About, Now and your other pages. A section's feed lists its own pages, nested sections included.
+Feeds list essays only: the home feed (what the RSS links open) and the tag, series and author feeds leave out About, Now and your other pages. A section's feed lists its own pages, nested sections included.
 
 ## Topics and tags
 
@@ -326,7 +351,7 @@ tags: ["Platform", "Developer Experience", "Adoption"]
 #       ^ topic     ^ sub-groups
 ```
 
-That's all there is to write. The topics are the tags some essay lists first, and a topic's page is simply its tag page (`/tags/platform/`), so it lists every essay carrying the tag. An essay that names a second topic further down its tags appears under both. The archive sidebar, the homepage, the 404 and the Topics page list the topics; each Topics card shows the sub-groups that have formed under it: the other tags on its essays. Put a sub-group first and it becomes a topic of its own.
+That's all there is to write. The topics are the tags some essay lists first, and a topic's page is simply its tag page (`/tags/platform/`), so it lists every essay carrying the tag. An essay that names a second topic further down its tags appears under both. The archive sidebar, the homepage, the 404 and the Topics page list the topics; each Topics card lists the sub-groups that have formed under it, the other tags on its essays, with their counts. On a phone, each topic is a row that names its first sub-groups and opens to list them all. Put a sub-group first and it becomes a topic of its own.
 
 Tag, topic, series and author pages only count essays: a tagged or authored About page, project or section page never joins a topic, a list, a count or a sub-group.
 
@@ -343,7 +368,7 @@ description: "Paved roads."     # for search engines and link previews
 Notes on internal platforms and developer experience.   ← shown under the heading
 ```
 
-Give such a page a `title`: without one Hugo leaves the tag's name blank everywhere (the build warns). The first topic card is the featured, dark one.
+Give such a page a `title`: without one Hugo leaves the tag's name blank everywhere (the build warns).
 
 Moving from an older setup with one file per topic? See [Coming from curated topics](#coming-from-curated-topics).
 
@@ -388,7 +413,7 @@ Three things to know:
 
 - **The journal lists only its `entries:`.** Pages and sub-sections under `content/not-just-work/` are not listed in it, and a sub-section would get the journal layout too (a section's type passes down to the sections beneath it), so keep other content elsewhere.
 - **Another name works.** For a section with another name, set `type: not-just-work` in its `_index.md`.
-- **It is drawn for the Taj skin.** Give the section the Taj skin with a `cascade` (see [Two palettes](#two-palettes); the example site does): on Taj the sheet gets its pietra-dura frame, on Neel the entries read as a plain column. Point `params.masthead.offClockURL` at it for the homepage's OFF THE CLOCK link.
+- **It is drawn for the Taj skin.** Give the section the Taj skin with a `cascade` (see [Two palettes](#two-palettes); the example site does): on Taj the sheet gets its pietra-dura frame, on Neel the entries read as a plain column. Link to it from your menu or another page (on [a Taj homepage](#the-homepage-on-taj), `params.masthead.offClockURL` points the identity card's OFF THE CLOCK link at it).
 
 What a `note` and `stats` accept, and what happens to front matter that doesn't fit, is under [Journal notes and malformed entries](#journal-notes-and-malformed-entries).
 
@@ -413,9 +438,9 @@ Every code block on an essay, a page or the Now page gets a quiet copy button in
 
 ![The "Not just work" journal in the Taj palette: a framed sheet of entries on ivory marble, with a jali texture in the side margins.](https://raw.githubusercontent.com/unseen-ants/hugo-theme-neel/main/images/taj.png)
 
-Neel ships two locked palettes, called skins: **Neel**, the deep-indigo ground with a terracotta accent (the screenshot at the top), and **Taj**, ivory marble with jade. The demo gives Taj to its [Not just work](https://unseen-ants.github.io/hugo-theme-neel/not-just-work/) section, which is what the picture shows.
+Neel ships two locked palettes, called skins: **Neel**, a deep-indigo ground with a terracotta accent, and **Taj**, ivory marble with jade. The demo gives Taj to its [Not just work](https://unseen-ants.github.io/hugo-theme-neel/not-just-work/) section, which is what the picture shows.
 
-The author chooses which skin a page wears: per site, per section or per page. It is not a light/dark mode, and readers get no toggle. Hugo works the skin out when it builds the page and writes it on `<body>` as `data-skin`. The page's `<meta name="theme-color">` follows it, and the theme never looks at the reader's system setting.
+The author chooses which skin a page wears: per site, per section or per page. It is not a light/dark mode, and readers get no toggle. Hugo works the skin out when it builds the page and writes it on `<body>` as `data-skin`. The page's `<meta name="theme-color">` follows it. The theme looks at the reader's system setting in one place only, the sky of [the Neel homepage](#the-homepage).
 
 **The whole site**, in `hugo.toml`:
 
@@ -457,7 +482,7 @@ A page's skin is the first of these that applies:
 
 Any other value (`Taj` in capitals, a boolean, a list) is ignored, and the next step applies.
 
-On Neel, the texture is a meenakari inlay down the right-hand margin of any page but the homepage, on screens wider than 1060px (an essay in a right-to-left language has it down the left-hand margin). On narrower screens, and always on the homepage, a band of it closes the page above the footer. It never sits under text.
+On Neel, the texture is a meenakari inlay down the right-hand margin of any page but the homepage, on screens wider than 1060px (an essay in a right-to-left language has it down the left-hand margin). On narrower screens a band of it closes the page above the footer. It never sits under text. The homepage has a strip of lattice of its own, between the sky and the tiles.
 
 On Taj, the jali texture frames whichever layout a page uses. Narrow pages (the [journal](#not-just-work-the-journal), generic pages, the 404) keep wide jali margins either side, as the Taj design has them; wide ones (essays, the archive, topics) get a slim frame in their side margins, on screens wider than 960px (below that the motif band above the footer carries the texture, as on Neel). Either way it never sits under text.
 
@@ -524,7 +549,7 @@ For a GoatCounter you host yourself, give its full endpoint instead, `"https://s
 
 ## Languages
 
-The theme ships its labels in English only ([`i18n/en.toml`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/i18n/en.toml)), and Hugo falls back to your site's default language for a string a language lacks, never to English. A site whose language has no strings of its own (`fr`, say, or a regional English such as `en-gb`) would show every label empty: no Subscribe, "2 " for "2 min read", unnamed buttons. So the build warns, once, naming the language:
+The theme ships its labels in English only ([`i18n/en.toml`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/i18n/en.toml)), and Hugo falls back to your site's default language for a string a language lacks, never to English. A site whose language has no strings of its own (`fr`, say, or a regional English such as `en-gb`) would show every label empty: "2 " for "2 min read", unnamed buttons. So the build warns, once, naming the language:
 
 ```
 WARN  Neel: no theme strings for language "fr". Copy the theme's i18n/en.toml to your
@@ -532,9 +557,9 @@ site's i18n/fr.toml and translate it (for a regional English such as en-gb, a st
 copy works).
 ```
 
-**To add a language**, copy `themes/neel/i18n/en.toml` to `i18n/<language>.toml` in your site (`i18n/fr.toml`, `i18n/en-gb.toml`: the key is the one in your `languages` config, or your `defaultContentLanguage`) and translate the values. Copy the whole file and keep the `{{ .Count }}` in `essayCount`, `tableNumber` and `pageNumber`. For `en-gb` and the like a straight copy is all it takes.
+**To add a language**, copy `themes/neel/i18n/en.toml` to `i18n/<language>.toml` in your site (`i18n/fr.toml`, `i18n/en-gb.toml`: the key is the one in your `languages` config, or your `defaultContentLanguage`) and translate the values. Copy the whole file and keep the `{{ .Count }}` in `essayCount`, `tableNumber`, `pageNumber` and `topicAll`, the `{{ .Title }}` in `nextEssay`, and the `{{ .A }}`, `{{ .B }}` and `{{ .Count }}` in `topicSubsTwo` and `topicSubsMore`. For `en-gb` and the like a straight copy is all it takes.
 
-**Dates follow your locale.** The dates readers see (an essay's byline, the homepage list, the archive, "Last updated", the Now page, the journal's month) are written the way your language's locale writes them, with its own month names: `locale = "en-gb"` gives "31 March 2026" and "31 Mar", a German site "31. März 2026". The archive's short month labels are as long as they need to be to stay distinct, so a French site reads "juin" and "juil", not "jui" twice. With no `locale` set, an `en` site reads "March 31, 2026", as before. The machine-readable dates (`datetime=`, structured data, the feeds, the sitemap) are unchanged.
+**Dates follow your locale.** The dates readers see (an essay's byline, the homepage, the archive, "Last updated", the Now page, the journal's month) are written the way your language's locale writes them, with its own month names: `locale = "en-gb"` gives "31 March 2026" and "31 Mar", a German site "31. März 2026". The archive's short month labels are as long as they need to be to stay distinct, so a French site reads "juin" and "juil", not "jui" twice. With no `locale` set, an `en` site reads "March 31, 2026", as before. The machine-readable dates (`datetime=`, structured data, the feeds, the sitemap) are unchanged.
 
 **To change one English label**, add that one key to your site's `i18n/en.toml`: a site's own file wins over the theme's.
 
@@ -548,7 +573,7 @@ That is the one theme warning with an ID, so the one `ignoreLogs` can silence. E
 
 ## Fonts
 
-Fraunces (italic display), Inter Tight (body) and JetBrains Mono (labels) are **self-hosted** (latin subset) under `assets/fonts/` and bundled through Hugo's asset pipeline, so the site makes no external requests. They are licensed under the SIL Open Font License 1.1 (see [`assets/fonts/OFL-NOTICE.txt`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/assets/fonts/OFL-NOTICE.txt)).
+Yrsa (headings), Anek Latin (body), JetBrains Mono (code and small labels) and Eczar (the Neel homepage's one large line) are **self-hosted** (latin subset) under `assets/fonts/` and bundled through Hugo's asset pipeline, so the site makes no external requests. They are licensed under the SIL Open Font License 1.1 (see [`assets/fonts/OFL-NOTICE.txt`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/assets/fonts/OFL-NOTICE.txt)).
 
 ## For AI agents
 
@@ -572,7 +597,7 @@ This section is for a coding agent setting up or editing a site that uses Neel. 
 
 | Path | What it is |
 |---|---|
-| `content/_index.md` | The homepage. Needs a `headline`. |
+| `content/_index.md` | Optional on Neel: the homepage's note (`rationale`). On Taj the homepage needs a `headline` here. |
 | `content/<main section>/*.md` | Essays. The section's own page (`/posts/`) is the archive. |
 | `content/tags/<tag>/_index.md` | Optional: a topic's display name, order and text. Needs a `title`. |
 | `content/topics/_index.md` | The Topics page. |
@@ -608,22 +633,23 @@ Where a key takes an image or an audio file, it takes a URL (anything with a sch
 
 | Key | Where | Type | Default | What it does |
 |---|---|---|---|---|
-| `author` | `[params]` | string or map | the site `title` | Who the site is by: the masthead shows it, and its first letter is the monogram where there is no portrait. Also the `<meta name="author">` and JSON-LD author of a page that names none of its own. A map, Hugo's own convention, takes a `name` (used as above, or the site `title` without one) and an `email`: the feeds then write "email (name)" in the channel's `managingEditor` and `webMaster` and in each item's `<author>`. |
-| `tagline` | `[params]` | string | none | One line after the site title in the homepage's `<title>`, "Your Name — tagline". Nothing else shows it. |
+| `author` | `[params]` | string or map | the site `title` | Who the site is by: the name on the Taj homepage's identity card, whose monogram is its first letter where there is no portrait. Also the `<meta name="author">` and JSON-LD author of a page that names none of its own. A map, Hugo's own convention, takes a `name` (used as above, or the site `title` without one) and an `email`: the feeds then write "email (name)" in the channel's `managingEditor` and `webMaster` and in each item's `<author>`. |
+| `tagline` | `[params]` | string | none | One line after the site title in the homepage's `<title>`, "Your Name — tagline". The Neel homepage also opens with it while the site has no essays. |
 | `description` | `[params]` | string | none | One line about the site: the last fallback for a page's meta description and cards, and the homepage's JSON-LD description. |
 
 ### Navigation, footer and social links
 
 | Key | Where | Type | Default | What it does |
 |---|---|---|---|---|
-| `brand` | `[params]` | string | the site `title` | The name in the nav bar and in the footer's "© year · name" line. |
-| `social.email` | `[params]` | string | none | An email address: a `mailto:` link in the masthead's FIND ME row. |
-| `social.github` | `[params]` | URL | none | A profile link in the masthead and the footer, opening in a new tab. |
-| `social.linkedin` | `[params]` | URL | none | The same. The footer lists LinkedIn, then GitHub, then RSS. |
+| `brand` | `[params]` | string | the site `title` | The name in the header and in the footer's "© year · name" line. |
+| `intro` | `[params]` | string | none | One line about you or the site, beside the brand in the header of every page; under the header where the bar has no room for it, a phone included. About 60 characters fit one line. Hidden when unset. |
+| `social.email` | `[params]` | string | none | An email address: an icon in the header (not on a phone), written out in the Neel homepage's topics row, and in the masthead's FIND ME row on Taj. |
+| `social.github` | `[params]` | URL | none | A profile link in the footer, and in the masthead on Taj, opening in a new tab. |
+| `social.linkedin` | `[params]` | URL | none | The same, and an icon in the header. The footer lists LinkedIn, then GitHub, then RSS. |
 
 ### The masthead
 
-The homepage's identity card: beside the headline on a wide screen, below the essays on a tablet or a phone. Its name is `author` (see [Site identity](#site-identity)), and its FIND ME row lists `social.email`, `social.github` and `social.linkedin` (see [Navigation, footer and social links](#navigation-footer-and-social-links)); with none of them set, there is no FIND ME row.
+The identity card on [a Taj homepage](#the-homepage-on-taj); a Neel homepage has none. It sits beside the headline on a wide screen, below the essays on a tablet or a phone. Its name is `author` (see [Site identity](#site-identity)), and its FIND ME row lists `social.email`, `social.github` and `social.linkedin` (see [Navigation, footer and social links](#navigation-footer-and-social-links)); with none of them set, there is no FIND ME row.
 
 | Key | Where | Type | Default | What it does |
 |---|---|---|---|---|
@@ -641,23 +667,26 @@ The homepage's identity card: beside the headline on a wide screen, below the es
 
 ### Homepage keys
 
+The headline and the buttons are read [on Taj](#the-homepage-on-taj) only; the rest on both palettes.
+
 | Key | Where | Type | Default | What it does |
 |---|---|---|---|---|
-| `headline` | `home page` | string (HTML) | none | The hero's `<h1>`. HTML is allowed, and `<span class="hl">` sets a word in the accent colour. Without a headline the `<h1>` is empty. |
-| `ctaPrimary.text`, `ctaPrimary.url` | `home page` | strings | none | The hero's filled button: its label, and where it goes (a page path or a URL; with none it links home). Not drawn when `ctaPrimary` is unset. |
-| `ctaText.text`, `ctaText.url` | `home page` | strings | none | The text link beside it. Not drawn when `ctaText` is unset. |
-| `rationale.label` | `home page` | string | "Colophon" | The colophon's summary line. |
-| `rationale.body` | `home page` | list of strings, or a string | none | The colophon's paragraphs; a string is one paragraph. The colophon, a `<details>` box at the foot of the page, is drawn only when this is set. |
-| `featured` | `essay` | boolean | `false` | Pins the essay to the top of the homepage list. |
-| `featuredPostsCount` | `[params]` | number | `1` | How many featured essays are pinned. `0` pins none: the featured ones then take their place by date. |
-| `latestPostsDesktop` | `[params]` | number | `5` | How many essays the homepage lists in all, pinned ones included. `0`, or leaving it unset, lists five: `0` is not "none". When `featuredPostsCount` pins more essays than this, all the pinned ones still show: `featuredPostsCount = 3` with `latestPostsDesktop = 2` lists three. The phone list shows the same ones. |
+| `headline` | `home page` | string (HTML) | none | Taj: the hero's `<h1>`. HTML is allowed, and `<span class="hl">` sets a word in the accent colour. Without a headline the `<h1>` is empty. |
+| `ctaPrimary.text`, `ctaPrimary.url` | `home page` | strings | none | Taj: the hero's filled button: its label, and where it goes (a page path or a URL; with none it links home). Not drawn when `ctaPrimary` is unset. |
+| `ctaText.text`, `ctaText.url` | `home page` | strings | none | Taj: the text link beside it. Not drawn when `ctaText` is unset. |
+| `rationale.label` | `home page` | string | "Colophon" | The heading of the note at the foot of the page; on Taj, the colophon's summary line. |
+| `rationale.body` | `home page` | list of strings, or a string | none | The note's paragraphs; a string is one paragraph. Drawn only when this is set. On Taj it is a colophon, a `<details>` box. |
+| `featured` | `essay` | boolean | `false` | The homepage opens with this essay; the newest, where several are featured. On Taj, pins the essay to the top of the list. |
+| `lead_line` | `essay` | string | the essay's `title` | Neel: the line the homepage sets very large when it opens with this essay. One sentence of up to about 90 characters looks best. With no essay featured, the newest one with a `lead_line` is used. |
+| `featuredPostsCount` | `[params]` | number | `1` | `0` ignores `featured` on either palette. Any other number is how many a Taj homepage pins. |
+| `latestPostsDesktop` | `[params]` | number | `5` | Neel: how many tiles, from one to five. Taj: how many essays the homepage lists in all, pinned ones included. `0`, or leaving it unset, lists five: `0` is not "none". When `featuredPostsCount` pins more essays than this, all the pinned ones still show: `featuredPostsCount = 3` with `latestPostsDesktop = 2` lists three. The phone list shows the same ones. |
 
 ### Page heads
 
 | Key | Where | Type | Default | What it does |
 |---|---|---|---|---|
-| `eyebrow` | `home page`, `generic page` | string | none | The small line above the headline, or above a generic page's title. |
-| `standfirst` | `home page`, `generic page`, `Now page`, `search page` | string | none | The sentence or two under the headline or the title. An essay's standfirst is its `summary`. |
+| `eyebrow` | `home page`, `generic page` | string | none | The small line above a generic page's title, or above a Taj homepage's headline. |
+| `standfirst` | `home page`, `generic page`, `Now page`, `search page` | string | none | The sentence or two under the title, or under a Taj homepage's headline. An essay's standfirst is its `summary`. |
 
 ### Essay keys
 
@@ -822,6 +851,19 @@ With each page view, GoatCounter's `count.js` sends the page's path, the referre
 ### Coming from curated topics
 
 An older setup kept one file per topic, `content/topics/<topic>.md`, with `subtags:`. To move from it: delete those files but keep `content/topics/_index.md`, move each topic's title and text to `content/tags/<tag>/_index.md`, and make sure each essay lists its topic's tag first. Left in place, the old files are ordinary pages, and with `mainSections` unset Hugo might even pick them as your essays.
+
+### Coming from the earlier homepage
+
+Before version 2, the Neel homepage had a hero, an identity card and a list, as [a Taj homepage](#the-homepage-on-taj) still does. When you move from 1.x to 2.x:
+
+- If the theme is a Hugo module, change the import path in `hugo.toml` to `github.com/unseen-ants/hugo-theme-neel/v2`, then run `hugo mod get -u` and `hugo mod tidy`. Until you do, your site stays on 1.x. A git submodule moves to 2.x the next time you run `git submodule update --remote`.
+- Add `params.intro`. The header shows it on every page, where the identity card used to introduce you.
+- Give your `featured` essay a `lead_line`. The homepage opens with it instead of `headline`.
+- `headline`, `eyebrow`, `standfirst`, `ctaPrimary` and `ctaText` in `content/_index.md`, and `[params.masthead]`, are read on Taj only. On Neel you can delete them, or leave them.
+- The header has no Subscribe link. The RSS links are in the homepage's topics row and in the footer of every other page.
+- A site with its own `i18n/<language>.toml` needs the new labels: `leadFrom`, `allEssaysArrow`, `nextEssay`, `essaysOn`, `topicSubsTwo`, `topicSubsMore` and `topicAll`. Copy them from the theme's `i18n/en.toml` and translate them; nothing warns when only some labels are missing. `subscribe` is no longer read.
+- If your site has its own copies of the theme's templates, compare them with the new ones: `home.html`, `baseof.html`, and in `_partials/` `nav.html`, `head.html`, `css.html` and `date.html`, and `topics/list.html` all changed. A 1.x copy of `date.html` stops the build with `no date style "shortMonthYear"`, and a 1.x copy of `topics/list.html` leaves the Topics page empty on a phone.
+- Every page's fonts changed: Yrsa and Anek Latin replace Fraunces and Inter Tight, whose files are no longer in the theme. If your own CSS names either font, use `var(--font-display)` and `var(--font-body)` instead. Headings are set about 15% larger, and the running text of essays and pages is 18px, up from 17px, as the new letters are small for their size.
 
 ## Development
 

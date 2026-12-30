@@ -24,12 +24,12 @@ test.describe('/posts/ archive — topic sidebar', () => {
     await expect(current).toHaveCount(1);
     await expect(current).toHaveClass(/active/);
     await expect(current).toContainText(/^All/);
-    await expect(current.locator('.count')).toHaveText('5');
+    await expect(current.locator('.count')).toHaveText('7');
   });
 
   test('the archive lists every essay through the shared timeline, with no filter script', async ({ page }) => {
     await page.goto('/posts/');
-    await expect(page.locator('.timeline-item')).toHaveCount(5);
+    await expect(page.locator('.timeline-item')).toHaveCount(7);
     await expect(page.locator('.timeline-item[data-tags], .timeline-item[data-topics]')).toHaveCount(0);
     await expect(page.locator('script[src*="archive-filter"]')).toHaveCount(0);
   });
@@ -68,7 +68,7 @@ test.describe('/posts/ archive — topic sidebar', () => {
       await page.goto(href);
       for (const t of await page.locator('.timeline-item .essay-title').allTextContents()) filed.add(t);
     }
-    expect(all).toHaveLength(5);
+    expect(all).toHaveLength(7);
     expect([...filed].sort()).toEqual([...all].sort());
   });
 });

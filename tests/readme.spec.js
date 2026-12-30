@@ -7,8 +7,9 @@ const path = require('path');
 // that true by searching layouts/ the way a person would grep it, and failing on a key the README lacks (or a
 // row that names a key nothing reads). It also holds the README to the rules of the Hugo themes site, which
 // shows it on a page of its own: every link and image is absolute, and each one that points into this
-// repository names a file that is there. And it checks the two facts a release changes: the Hugo the README
-// requires is theme.toml's minimum, and the Pagefind it pins is the version the demo's builds pin.
+// repository names a file that is there. And it checks the facts a release changes: the Hugo the README
+// requires is theme.toml's minimum, the module path it imports is go.mod's, and the Pagefind it pins is the version
+// the demo's builds pin.
 // No browser, no Hugo: it only reads files.
 //
 // HOW THE KEYS ARE FOUND (code only: Go template comments are cut out first, as they quote examples).
@@ -372,6 +373,15 @@ test.describe('README links and images', () => {
 // ── Versions ────────────────────────────────────────────────────────────────────────────────────
 
 test.describe('README facts that a release changes', () => {
+  test("the module path it says to import is go.mod's own, major version and all", () => {
+    // Go refuses a vN tag (N of 2 or more) whose go.mod lacks /vN, and a site that imports the path without it stays
+    // on the last 1.x release and is told nothing.
+    const own = /^module\s+(\S+)/m.exec(fs.readFileSync(path.join(ROOT, 'go.mod'), 'utf8'));
+    expect(own, 'go.mod names the module').not.toBeNull();
+    const imported = [...readme().matchAll(/^\s*path = "(github\.com\/[^"]+)"/gm)].map((m) => m[1]);
+    expect(imported, 'every import the README shows').toEqual([own[1]]);
+  });
+
   test("the Hugo it requires is theme.toml's minimum, and the Pagefind it pins is the version the demo builds with", () => {
     const text = readme();
     const min = /^min_version\s*=\s*"([\d.]+)"/m.exec(fs.readFileSync(path.join(ROOT, 'theme.toml'), 'utf8'));

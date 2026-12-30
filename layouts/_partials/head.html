@@ -1,15 +1,15 @@
-{{- /* head.html — receives (dict "ctx" Page "themeColor" <the resolved skin's>).
+{{- /* head.html — receives (dict "ctx" Page "themeColor" <the resolved skin's>
+       "neelHome" <whether this is the homepage on the Neel skin>).
        SEO + Open Graph + Twitter + JSON-LD + self-hosted fonts + CSS bundle.
        Fully generic: all identity comes from site/page params, none hardcoded. */ -}}
 {{- $ctx := .ctx -}}
 {{- /* The theme ships English strings only (i18n/en.toml), and Hugo falls back to the site's
        default language for a missing one, never to English: on a site whose language has no
-       file of its own every label comes out empty (no Subscribe, "2 " for "2 min read", empty
-       aria-labels). "subscribe" stands for them all; with enableMissingTranslationPlaceholders
-       it comes back as "[i18n] subscribe" instead of empty. Hugo prints a warning once per
+       file of its own every label comes out empty ("2 " for "2 min read", empty aria-labels). "menu" stands for them all;
+       with enableMissingTranslationPlaceholders it comes back as "[i18n] menu" instead of empty. Hugo prints a warning once per
        build however many pages ask, and the ID is what a site's ignoreLogs = ['neel-i18n']
        silences (the bare ID, as Hugo's own hint prints it). */ -}}
-{{- $probe := i18n "subscribe" -}}
+{{- $probe := i18n "menu" -}}
 {{- if or (not $probe) (hasPrefix $probe "[i18n]") -}}
   {{- warnidf "neel-i18n" "Neel: no theme strings for language %q. Copy the theme's i18n/en.toml to your site's i18n/%s.toml and translate it (for a regional English such as en-gb, a straight copy works)." site.Language.Lang site.Language.Lang -}}
 {{- end -}}
@@ -81,7 +81,18 @@
 {{- if not $is404 }}
 <link rel="canonical" href="{{ $canonical }}">
 {{- end }}
+{{- if .neelHome }}
+{{- /* The Neel homepage's sky (skins.css --sky). Two of its three looks need no script: the
+       daytime blue, and the deep indigo for a device set to dark. The third, the paler morning
+       blue from 05:00 to 09:59, needs the visitor's own clock, so this inline script marks
+       <html> before the first paint; skins.css reads the mark only where the device is not set
+       to dark. No script, or one that fails, leaves the daytime sky. */}}
+<meta name="theme-color" content="#a9bcd9" media="not all and (prefers-color-scheme: dark)">
+<meta name="theme-color" content="#152a54" media="(prefers-color-scheme: dark)">
+<script>(function(){var h=new Date().getHours();if(h>=5&&h<10){document.documentElement.dataset.sky='morning';document.querySelector('meta[name="theme-color"]').content='#c9d6ec'}})()</script>
+{{- else }}
 <meta name="theme-color" content="{{ .themeColor }}">
+{{- end }}
 
 {{- /* ── Open Graph ── */ -}}
 {{- /* the page's own image, a string or a map's `image` (share-image.html), else the site's */ -}}
@@ -155,12 +166,11 @@
 {{- with site.Params.favicon | default "favicon.svg" }}<link rel="icon" href="{{ partial "site-url.html" . }}">{{ end }}
 {{- with site.Params.appleTouchIcon }}<link rel="apple-touch-icon" href="{{ partial "site-url.html" . }}">{{ end }}
 
-{{- with resources.Get "fonts/fraunces-italic-400.woff2" }}
+{{- /* the faces the first screen is set in: the header's two, then the large line's on a Neel homepage, the headings' elsewhere */ -}}
+{{- $preload := slice "yrsa-variable" "anek-latin-variable" (cond .neelHome "eczar-variable" "yrsa-italic-variable") }}
+{{- range $preload }}{{ with resources.Get (printf "fonts/%s.woff2" .) }}
 <link rel="preload" as="font" type="font/woff2" href="{{ .RelPermalink }}" crossorigin>
-{{- end }}
-{{- with resources.Get "fonts/inter-tight-400.woff2" }}
-<link rel="preload" as="font" type="font/woff2" href="{{ .RelPermalink }}" crossorigin>
-{{- end }}
+{{- end }}{{ end }}
 
 {{ partialCached "css.html" $ctx }}
 

@@ -1,50 +1,77 @@
-{{- /* nav.html — editorial bar + mobile dropdown, both built from one list.
+{{- /* nav.html — the header, one for every page: the brand and the site's one-line intro
+       (params.intro) on the left; the [menu] words, then an email and a LinkedIn icon, on
+       the right. On a phone the words sit behind the menu button and the bar keeps three
+       icons: Search, LinkedIn and that button. Search is then the menu's own entry for the
+       search page, drawn as an icon and left out of the panel.
        Active = the current page is the entry's URL or sits under it. Matched by
        URL rather than Hugo's IsMenuCurrent/HasMenuCurrent, which only recognise
        `pageRef` entries: a site whose menu uses `url` would lose its active state.
        A `pageRef` entry links to its page's own URL (right under a baseURL subpath
        and a language prefix); a `url` entry goes through relLangURL as written.
-       Subscribe points at the home page's RSS output, and hides if a site turns
-       RSS off. */ -}}
+       The intro is written twice, for the bar and for under it, and CSS shows one: on a phone
+       it must stay out of the sticky bar, so it can scroll away. */ -}}
 {{- $brand := site.Params.brand | default site.Title -}}
 {{- $cur := .RelPermalink -}}
 {{- $home := site.Home.RelPermalink -}}
+{{- $searchURL := "" -}}
+{{- range first 1 (where site.RegularPages "Type" "search") }}{{ $searchURL = .RelPermalink }}{{ end -}}
 {{- $links := slice -}}
+{{- $panel := slice -}}
+{{- $search := "" -}}
 {{- range site.Menus.main -}}
   {{- $u := .URL | relLangURL -}}
   {{- with .Page }}{{ $u = .RelPermalink }}{{ end -}}
   {{- $current := "" -}}
-  {{- if eq $cur $u -}}
+  {{- /* a `url` may be written without its last slash */ -}}
+  {{- $bare := strings.TrimSuffix "/" $u -}}
+  {{- if eq (strings.TrimSuffix "/" $cur) $bare -}}
     {{- $current = "page" -}}
   {{- else if and (ne $u $home) (hasPrefix $cur $u) -}}
     {{- $current = "location" -}}
   {{- end -}}
-  {{- $links = $links | append (dict "name" .Name "url" $u "current" $current) -}}
+  {{- $link := dict "name" .Name "url" $u "current" $current -}}
+  {{- $links = $links | append $link -}}
+  {{- if and $searchURL (eq $bare (strings.TrimSuffix "/" $searchURL)) }}{{ $search = $link }}{{ else }}{{ $panel = $panel | append $link }}{{ end -}}
 {{- end -}}
-{{- $rss := site.Home.OutputFormats.Get "rss" -}}
+{{- $social := site.Params.social | default dict -}}
 <header class="site-header">
   <nav class="nav-editorial-bar">
-    <a href="{{ $home }}" class="nav-editorial-brand">{{ partialCached "icons/rosette.svg" . }}{{ $brand }}</a>
+    <div class="nav-id">
+      <a href="{{ $home }}" class="nav-editorial-brand">{{ $brand }}</a>
+      {{- with site.Params.intro }}
+      <p class="nav-intro">{{ . }}</p>
+      {{- end }}
+    </div>
     <div class="nav-editorial-right">
       <ul class="nav-editorial-links">
         {{- range $links }}
         <li><a href="{{ .url }}"{{ with .current }} class="active" aria-current="{{ . }}"{{ end }}>{{ .name }}</a></li>
         {{- end }}
       </ul>
-      {{- with $rss }}
-      <a href="{{ .RelPermalink }}" class="nav-editorial-cta">{{ i18n "subscribe" }}</a>
+      {{- with $search }}
+      <a href="{{ .url }}" class="nav-icon nav-icon--search{{ with .current }} active{{ end }}" aria-label="{{ .name }}" title="{{ .name }}"{{ with .current }} aria-current="{{ . }}"{{ end }}>{{ partialCached "icons/search.svg" . }}</a>
+      {{- end }}
+      {{- with $social.email }}
+      <a href="mailto:{{ . }}" class="nav-icon nav-icon--email" aria-label="{{ i18n "email" }}" title="{{ i18n "email" }}">{{ partialCached "icons/email.svg" . }}</a>
+      {{- end }}
+      {{- with $social.linkedin }}
+      <a href="{{ . }}" class="nav-icon nav-icon--linkedin" rel="me noopener" target="_blank" aria-label="LinkedIn" title="LinkedIn">{{ partialCached "icons/linkedin.svg" . }}</a>
+      {{- end }}
+      {{- if $panel }}
+      <button class="nav-burger" type="button" aria-label="{{ i18n "menu" }}" aria-expanded="false" aria-controls="nav-mobile-menu">
+        <span></span><span></span><span></span>
+      </button>
       {{- end }}
     </div>
-    <button class="nav-burger" type="button" aria-label="{{ i18n "menu" }}" aria-expanded="false" aria-controls="nav-mobile-menu">
-      <span></span><span></span><span></span>
-    </button>
   </nav>
+  {{- with $panel }}
   <div class="nav-mobile-menu" id="nav-mobile-menu">
-    {{- range $links }}
+    {{- range . }}
     <a href="{{ .url }}"{{ with .current }} class="active" aria-current="{{ . }}"{{ end }}>{{ .name }}</a>
     {{- end }}
-    {{- with $rss }}
-    <a href="{{ .RelPermalink }}" class="cta">{{ i18n "subscribe" }}</a>
-    {{- end }}
   </div>
+  {{- end }}
 </header>
+{{- with site.Params.intro }}
+<p class="nav-intro nav-intro--below" data-pagefind-ignore>{{ . }}</p>
+{{- end }}

@@ -1,0 +1,11 @@
+# The demo with its homepage on the Taj skin, for the tests: Taj's homepage is a design of its own,
+# and the demo's is the Neel one. playwright.config.js serves it next to the demo, this file and
+# this content laid over exampleSite's:
+#   cd exampleSite && hugo server --config ../tests/taj-home/hugo.toml,hugo.toml
+[module]
+  [[module.mounts]]
+    source = "../tests/taj-home/content"
+    target = "content"
+  [[module.mounts]]
+    source = "content"
+    target = "content"

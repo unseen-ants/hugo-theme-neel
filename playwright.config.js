@@ -6,6 +6,19 @@ const { defineConfig, devices } = require('@playwright/test');
 
 const PORT = Number(process.env.HUGO_TEST_PORT || 1314);
 const baseURL = `http://localhost:${PORT}`;
+// The same demo with its homepage on the Taj skin (tests/taj-home), whose homepage is a design of its
+// own: the next port up. Specs reach it as process.env.NEEL_TAJ_HOME.
+const TAJ_PORT = PORT + 1;
+process.env.NEEL_TAJ_HOME = `http://localhost:${TAJ_PORT}`;
+
+// Hugo serves exampleSite from memory; the theme resolves via exampleSite/themes/neel.
+const serve = (port, args = '') => ({
+  command: `hugo server --port ${port} --bind 127.0.0.1 --disableFastRender --renderToMemory${args}`,
+  cwd: 'exampleSite',
+  url: `http://localhost:${port}`,
+  reuseExistingServer: !process.env.CI,
+  timeout: 60_000,
+});
 
 module.exports = defineConfig({
   testDir: './tests',
@@ -25,13 +38,11 @@ module.exports = defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Safari's engine, for what is most likely to differ there: the copy button (@clipboard) and the
+    // homepage's tiles (@safari). Asked for by name, as it needs a browser of its own: NEEL_WEBKIT=1 npx playwright test --project=webkit
+    ...(process.env.NEEL_WEBKIT
+      ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] }, grep: /@clipboard|@safari/ }]
+      : []),
   ],
-  // Hugo serves exampleSite from memory; the theme resolves via exampleSite/themes/neel.
-  webServer: {
-    command: `hugo server --port ${PORT} --bind 127.0.0.1 --disableFastRender --renderToMemory`,
-    cwd: 'exampleSite',
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [serve(PORT), serve(TAJ_PORT, ' --config ../tests/taj-home/hugo.toml,hugo.toml')],
 });

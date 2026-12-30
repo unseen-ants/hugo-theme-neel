@@ -65,8 +65,8 @@ test.describe('author page /authors/<name>/', () => {
     await expect(page.locator('.author-bio')).toContainText(/A decade building/);
   });
 
-  test('lists that author’s essays as a timeline (3 for Mira)', async ({ page }) => {
-    await expect(page.locator('.timeline-item .essay-title')).toHaveCount(3);
+  test('lists that author’s essays as a timeline (4 for Mira)', async ({ page }) => {
+    await expect(page.locator('.timeline-item .essay-title')).toHaveCount(4);
   });
 });
 
@@ -79,6 +79,6 @@ test.describe('authors index /authors/', () => {
     // alphabetical: Devan Rao before Mira Castellan
     await expect(cards.nth(0).locator('.author-card-name')).toHaveText('Devan Rao');
     await expect(cards.nth(1).locator('.author-card-name')).toHaveText('Mira Castellan');
-    await expect(cards.nth(1).locator('.author-card-count')).toHaveText(/3 essays/);
+    await expect(cards.nth(1).locator('.author-card-count')).toHaveText(/4 essays/);
   });
 });

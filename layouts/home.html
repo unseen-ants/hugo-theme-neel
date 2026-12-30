@@ -1,10 +1,26 @@
-{{- /* Match keyboard order to the visible layout. On tablets the author
-       follows the essays. On phones the topics rail comes before the author. */ -}}
+{{- /* The homepage, one design per skin (skin.html).
+       Neel: a sky with one line from the pinned essay, a strip of lattice, a row of tiles for
+       the newest essays, the topics, and a note. Nothing on it needs tending: publishing an
+       essay moves it on.
+       Taj: a hero with the masthead card, the essay list, the topics and a colophon. Its
+       keyboard order matches the visible layout: on tablets the author follows the essays,
+       on phones the topics rail comes before the author. */ -}}
 {{ define "main" }}
+{{- if eq (partial "skin.html" .) "neel" }}
+  {{ partial "home/sky.html" . }}
+  {{ partial "home/tiles.html" . }}
+  {{ partial "home/topics-row.html" . }}
+  {{ partial "home/note.html" . }}
+{{- else }}
   {{ partial "home/hero.html" . }}
   {{ partial "home/essay-list.html" . }}
   {{ partial "home/topics-rail.html" . }}
   {{ partial "home/masthead.html" (dict "class" "masthead-below") }}
   {{ partial "home/topics-block.html" . }}
   {{ partial "home/rationale.html" . }}
+{{- end }}
+{{ end }}
+{{ define "scripts" }}
+{{- /* only where there are tiles */ -}}
+{{- if and (eq (partial "skin.html" .) "neel") (partial "home/pinned.html" .).rest }}{{ partial "script.html" "js/home-tiles.js" }}{{ end }}
 {{ end }}

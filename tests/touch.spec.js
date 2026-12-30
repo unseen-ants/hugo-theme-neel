@@ -37,17 +37,19 @@ const COST = '/posts/cost-per-order-not-cost-per-month/'; // in the Field Notes 
 const TWO_AUTHORS = '/posts/rehearse-the-key-rotation/'; // a byline of two authors, in the Field Notes series
 const IAC = '/posts/split-your-state-by-blast-radius/'; // a code block, and its copy button
 
+const TAJ_HOME = `${process.env.NEEL_TAJ_HOME}/`; // the demo with its homepage on the Taj skin, a design of its own
+
 const PHONE = { width: 390, height: 844 };
 const TABLET = { width: 1024, height: 768 }; // ≥769px the nav is the links row, not the burger; ≥961px the essay's TOC is the sidebar
 
 const CONTROLS = 'a[href], button, summary, [role=slider], .neel-trigger'; // the colophon's pill stands in for its <summary>
 // Not given an area of their own (touch.css says why): they are asked only that nothing covers them.
 const IN_A_CARD = [
-  '.essay-title', '.elist-title', '.elist-title-sm', '.mobile-lead-title', '.mobile-div-read', '.topic-card-title', // stretched-card links
+  '.essay-title', '.elist-title', '.elist-title-sm', '.mobile-lead-title', '.mobile-div-read', '.home-tile-title a', '.topic-card-title', // stretched-card links
   '.essay-tag', '.essay-read', '.elist-tags .elist-tag', '.elist-read', '.subtag', // inside a card: the card is the target
 ].join(', ');
-const ALREADY_44 = ['.nav-mobile-menu a', '.mobile-viewall', '.hero-cta-primary', '.post-nav-link', '.author-card', '.toc-mobile-summary', '.toc-mobile-nav a'].join(', '); // asserted ≥ 44px
-const IN_TEXT = ['.prose a', '.list-desc a', '.term-desc a', '.njw-entry-note a'].join(', '); // inline links in running text: not probed at all
+const ALREADY_44 = ['.nav-mobile-menu a', '.mobile-viewall', '.hero-cta-primary', '.post-nav-link', '.author-card', '.toc-mobile-summary', '.toc-mobile-nav a', '.topic-row-head', '.topic-row-link'].join(', '); // asserted ≥ 44px
+const IN_TEXT = ['.prose a', '.home-source a', '.list-desc a', '.term-desc a', '.njw-entry-note a'].join(', '); // inline links in running text: not probed at all
 // Packed rows [selector, total growth across, total growth down] — null: the usual 44px. touch.css's caps.
 // (A byline of several authors takes its line box, 16px for a 13px link, and no more across.)
 const CAPPED = [['.article-tags .tag-pill', 6, 6], ['.sidebar-filter', 3, 3], ['#TableOfContents a', null, 2], ['.ap-download', 16, null], ['a.article-byline-link:not(:only-of-type)', 0, 3]];
@@ -172,13 +174,15 @@ async function centreOf(page, sel) {
 }
 
 // Every route's sweep names the controls it must find, so a renamed class can't leave it vacuous.
-const CHROME = ['.nav-editorial-brand', '.footer-links a'];
+const CHROME = ['.nav-editorial-brand', '.nav-icon--linkedin', '.footer-links a'];
+const HOME = CHROME.slice(0, 2); // no footer on the Neel homepage
 const PHONE_ROUTES = [
-  { url: '/', track: [...CHROME, '.nav-burger', '.hero-cta-text', '.hero-cta-primary', '.mobile-topic-pill', '.masthead-link', '.mobile-lead-title', '.mobile-viewall', '.neel-trigger'] },
+  { url: '/', track: [...HOME, '.nav-icon--search', '.nav-burger', '.home-tile-title a', '.home-topics-list a', '.home-contact a'] },
+  { url: TAJ_HOME, name: '(the Taj homepage)', track: [...CHROME, '.nav-burger', '.hero-cta-text', '.hero-cta-primary', '.mobile-topic-pill', '.masthead-link', '.mobile-lead-title', '.mobile-viewall', '.neel-trigger'] },
   { url: '/posts/', track: [...CHROME, '.nav-burger', '.sidebar-filter', '.essay-title', '.essay-tag', '.essay-read'] },
   { url: '/tags/platform/', track: [...CHROME, '.nav-burger', '.sidebar-filter', '.term-back'] },
   { url: '/tags/', track: [...CHROME, '.nav-burger', '.tag-index-link', '.term-back'] },
-  { url: '/topics/', track: [...CHROME, '.nav-burger', '.topic-card-title', '.subtag'] },
+  { url: '/topics/', track: [...CHROME, '.nav-burger', '.topic-row-head'] },
   { url: '/series/', track: [...CHROME, '.nav-burger', '.tag-index-link', '.term-back'] },
   { url: '/series/field-notes/', track: [...CHROME, '.nav-burger', '.term-back'] },
   { url: '/authors/', track: [...CHROME, '.nav-burger', '.author-card', '.term-back'] },
@@ -196,13 +200,14 @@ const PHONE_ROUTES = [
 ];
 // …and on a tablet: the links row, the desktop homepage list, the sidebar's TOC and TOPICS column
 const TABLET_ROUTES = [
-  { url: '/', track: [...CHROME, '.nav-editorial-links a', '.nav-editorial-cta', '.hero-cta-text', '.hero-cta-primary', '.masthead-link', '.masthead-find a', '.section-head-link', '.topic-pill', '.elist-title', '.elist-tags .elist-tag', '.neel-trigger'] },
+  { url: '/', track: [...HOME, '.nav-icon--email', '.nav-editorial-links a', '.home-tile-title a', '.home-topics-list a', '.home-contact a'] },
+  { url: TAJ_HOME, name: '(the Taj homepage)', track: [...CHROME, '.nav-icon--email', '.nav-editorial-links a', '.hero-cta-text', '.hero-cta-primary', '.masthead-link', '.masthead-find a', '.section-head-link', '.topic-pill', '.elist-title', '.elist-tags .elist-tag', '.neel-trigger'] },
   { url: '/posts/', track: [...CHROME, '.nav-editorial-links a', '.sidebar-filter', '.essay-title', '.essay-tag'] },
   { url: '/tags/platform/', track: [...CHROME, '.nav-editorial-links a', '.sidebar-filter', '.term-back'] },
   { url: '/tags/', track: [...CHROME, '.nav-editorial-links a', '.tag-index-link', '.term-back'] },
   { url: '/topics/', track: [...CHROME, '.nav-editorial-links a', '.topic-card-title', '.subtag'] },
   { url: '/authors/mira-castellan/', track: [...CHROME, '.nav-editorial-links a', '.author-social a', '.term-back'] },
-  { url: SHOWCASE, name: 'with the Listen button', track: [...CHROME, '.nav-editorial-links a', '.nav-editorial-cta', '#TableOfContents a', '.article-breadcrumb a', '.article-tags .tag-pill', 'a.article-byline-link', '.ap-cta', '.post-nav-link'] },
+  { url: SHOWCASE, name: 'with the Listen button', track: [...CHROME, '.nav-editorial-links a', '.nav-icon--email', '#TableOfContents a', '.article-breadcrumb a', '.article-tags .tag-pill', 'a.article-byline-link', '.ap-cta', '.post-nav-link'] },
   { url: SHOWCASE, name: 'with the player open', setup: openPlayer, track: [...CHROME, '.ap-play', '.ap-bar-wrap', '.ap-speed', '.ap-download'] },
   { url: COST, track: [...CHROME, '.nav-editorial-links a', '#TableOfContents a', '.series-nav-name', 'a.series-nav-title'] },
   { url: TWO_AUTHORS, name: '(two authors)', track: [...CHROME, '.nav-editorial-links a', 'a.article-byline-link:not(:only-of-type)', '#TableOfContents a'] },
@@ -219,7 +224,7 @@ async function sweep(page, { url, setup, track }) {
   expect(res.failures, `${url}: ${res.probed} controls probed`).toEqual([]);
   for (const sel of track) expect(res.seen[sel], `${sel} was among the controls probed on ${url}`).toBeGreaterThan(0);
 }
-const sweepTitle = ({ url, name }) => `${url} ${name || ''}: every control answers a 44px tap and covers no other`.replace(' :', ':');
+const sweepTitle = ({ url, name }) => `${url.replace(TAJ_HOME, '/')} ${name || ''}: every control answers a 44px tap and covers no other`.replace(' :', ':');
 
 test.describe('touch targets — a phone (390px)', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
@@ -243,7 +248,7 @@ test.describe('touch targets — a phone (390px)', () => {
     const res = await probeControls(page, { only: '.nav-burger, .nav-mobile-menu a', track: ['.nav-burger', '.nav-mobile-menu a'] });
     expect(res.failures).toEqual([]);
     expect(res.seen['.nav-mobile-menu a'], 'every row of the menu was probed').toBe(rows);
-    expect(rows, 'the menu lists the nav links and Subscribe').toBeGreaterThan(2);
+    expect(rows, 'the menu lists the nav links').toBeGreaterThan(2);
     expect(res.seen['.nav-burger']).toBe(1);
   });
 
@@ -260,6 +265,21 @@ test.describe('touch targets — a phone (390px)', () => {
       expect(res.failures).toEqual([]);
       expect(res.seen['.toc-mobile-nav a'], 'every row of the box was probed').toBe(rows);
       expect(rows, 'the essay has a TOC').toBeGreaterThan(1);
+    });
+  });
+
+  // The Topics page's rows, every one opened: each row and each link in it is 44px already (touch.css leaves
+  // them be), and nothing covers them. (Reduced motion makes the open instant: topics.css animates it otherwise.)
+  test.describe('the Topics rows', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+    test('opened: each row and each link in it is a 44px tap, and nothing covers them', async ({ page }) => {
+      await page.goto('/topics/');
+      for (const summary of await page.locator('.topic-row-head').all()) await summary.tap();
+      const links = await page.locator('.topic-row-link').count();
+      const res = await probeControls(page, { only: '.topic-row-head, .topic-row-link', track: ['.topic-row-head', '.topic-row-link'] });
+      expect(res.failures).toEqual([]);
+      expect(res.seen['.topic-row-link'], 'every link of every row was probed').toBe(links);
+      expect(links, 'a link to each topic and one to each of its sub-groups').toBe(12);
     });
   });
 
@@ -288,7 +308,7 @@ test.describe('touch targets — a phone (390px)', () => {
   // .neel-trigger, the colophon's pill, stands in for its <summary> (touch.css): a click on the pill's area,
   // which reaches 9px past the pill and well past the 27px summary, bubbles up and toggles it.
   test('a click 21px above or below the colophon pill toggles the colophon', async ({ page }) => {
-    await page.goto('/');
+    await page.goto(TAJ_HOME);
     const [cx, cy] = await centreOf(page, '.neel-trigger');
     const colophon = page.locator('.neel-rat');
     await expect(colophon).toHaveJSProperty('open', false);
@@ -382,13 +402,13 @@ test.describe('touch targets — a phone (390px)', () => {
 
   // Nothing moves: the same screen without touch (isMobile, but a mouse) must lay out
   // exactly as the touch one does — every control's box, every scroll container's scrollable size, the
-  // document's — the homepage, an essay, and the essay with its player open.
+  // document's — both skins' homepages, an essay, and the essay with its player open.
   test('nothing moves: the layout is the same with and without touch', async ({ page, browser, baseURL }) => {
     const mouse = await browser.newContext({ baseURL, viewport: PHONE, isMobile: true, hasTouch: false });
     try {
       const flat = await mouse.newPage();
       expect(await coarse(flat), 'the reference context is not (any-pointer: coarse)').toBe(false);
-      for (const [url, setup] of [['/', null], [SHOWCASE, null], [SHOWCASE, openPlayer]]) {
+      for (const [url, setup] of [['/', null], [TAJ_HOME, null], [SHOWCASE, null], [SHOWCASE, openPlayer]]) {
         const where = `${url}${setup ? ' with the player open' : ''}`;
         await page.goto(url);
         await flat.goto(url);
@@ -411,7 +431,7 @@ test.describe('touch targets — a tablet (1024×768)', () => {
   test.use({ viewport: TABLET, hasTouch: true, isMobile: true });
   test.beforeEach(async ({ page }) => { expect(await coarse(page), 'a hasTouch context is (any-pointer: coarse)').toBe(true); });
 
-  // The same sweep where the layout differs: the links row and Subscribe, the desktop homepage list (its
+  // The same sweep where the layout differs: the links row and the email icon, the Taj homepage's desktop list (its
   // tag pills sit above the card's overlay and keep their own box), the sidebar's TOC rows (2px apart: a
   // 1px cap) and TOPICS rows (3px apart in the column: 1.5px) — each must grow by its cap and no more.
   for (const route of TABLET_ROUTES) {

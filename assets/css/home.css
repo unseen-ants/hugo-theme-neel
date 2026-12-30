@@ -1,7 +1,8 @@
 /* ════════════════════════════════════════════════════════════════
-   Neel — homepage: two-column hero + masthead, "Essays" open list,
-   topics block, and their mobile counterparts. Colour-agnostic
-   (token-driven).
+   Neel — the homepage on the Taj skin: two-column hero + masthead,
+   "Essays" open list, topics block, and their mobile counterparts.
+   Colour-agnostic (token-driven). The Neel skin's homepage is a design
+   of its own: home-neel.css.
    ════════════════════════════════════════════════════════════════ */
 
 /* ── Hero ──────────────────────────────────────────────────────── */
@@ -33,8 +34,8 @@
 /* An <h1>: base.css gives it the italic display face; the accent word is set
    apart by colour via .hl. */
 .hero-h1 {
-  font-size: clamp(46px, 4.85vw, 68px);
-  line-height: 1.08;
+  font-size: clamp(53px, 5.6vw, 78px);
+  line-height: 1.02;
   text-wrap: balance;
 }
 .hero-h1 .hl { color: var(--accent); }
@@ -142,7 +143,7 @@
 .masthead-name {
   min-width: 0;
   font: var(--text-h3);
-  font-size: clamp(21px, 1.9vw, 26px);
+  font-size: clamp(24px, 2.2vw, 30px);
   letter-spacing: -0.02em;
 }
 .masthead-photo {
@@ -157,7 +158,7 @@
   outline-offset: 3px;
   object-fit: cover;
 }
-.masthead-photo.monogram { font-size: 28px; }
+.masthead-photo.monogram { font-size: 32px; }
 .masthead-row {
   padding: 15px 0;
   border-bottom: 1px solid var(--border);
@@ -182,9 +183,9 @@
 }
 .masthead-link {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 20px;
   color: var(--text-1);
-  line-height: 1.25;
+  line-height: 1.15;
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -240,8 +241,8 @@
 .elist-month {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 20px;
-  line-height: 1.1;
+  font-size: 23px;
+  line-height: 1;
   font-weight: 400;
   color: var(--text-1);
   letter-spacing: -0.01em;
@@ -298,8 +299,8 @@
 .elist-title {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 36px;
-  line-height: 1.06;
+  font-size: 41px;
+  line-height: 1.02;
   font-weight: 400;
   letter-spacing: -0.022em;
   color: var(--text-1);
@@ -311,8 +312,8 @@
 .elist-title-sm {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 24px;
-  line-height: 1.1;
+  font-size: 28px;
+  line-height: 1.04;
   font-weight: 400;
   letter-spacing: -0.015em;
   color: var(--text-1);
@@ -406,7 +407,7 @@ a.mobile-topic-pill:hover { border-color: var(--border-strong); }
   padding: 28px 0 14px;
   border-bottom: 1px dashed var(--border-strong);
 }
-.mobile-sec-title { font-size: 28px; } /* an <h2> */
+.mobile-sec-title { font-size: 32px; } /* an <h2> */
 .mobile-lead {
   padding: 20px 0 22px;
   border-bottom: 1px dashed var(--border-md);
@@ -435,8 +436,8 @@ a.mobile-topic-pill:hover { border-color: var(--border-strong); }
 .mobile-lead-title {
   display: block;
   font-family: var(--font-display);
-  font-size: 24px;
-  line-height: 1.12;
+  font-size: 28px;
+  line-height: 1.04;
   letter-spacing: -0.015em;
   font-weight: 400;
   margin: 0;
@@ -482,8 +483,8 @@ a.mobile-topic-pill:hover { border-color: var(--border-strong); }
   color: var(--text-3);
 }
 /* An <h3>, a level under the list's <h2>: base.css sets the face; the size, line
-   height and tracking are an h4's (base.css's h3 is 26px / 1.2 / -0.015em). */
-.mobile-div-title { font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+   height and tracking are an h4's (base.css's h3 is 30px / 1.1 / -0.015em). */
+.mobile-div-title { font-size: 22px; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
 .mobile-div-read {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -607,8 +608,8 @@ a.mobile-topic-pill:hover { border-color: var(--border-strong); }
   .hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 44px; gap: var(--gap-lg); }
   .hero .masthead { display: none; }
   .masthead-below { display: block; }
-  .hero-h1 { font-size: clamp(38px, 6vw, 54px); }
-  .masthead-name { font-size: 24px; }
+  .hero-h1 { font-size: clamp(44px, 6.9vw, 62px); }
+  .masthead-name { font-size: 28px; }
   .hero-standfirst { font-size: 16px; }
 }
 @media (min-width: 601px) and (max-width: 960px) {
@@ -630,14 +631,14 @@ a.mobile-topic-pill:hover { border-color: var(--border-strong); }
     text-align: start;
   }
   .elist-tags { margin: 0; }
-  .elist-title { font-size: 30px; }
+  .elist-title { font-size: 35px; }
 }
 @media (max-width: 600px) {
   /* Hero — punchy, no standfirst on mobile */
   .hero { padding-top: 28px; padding-bottom: 0; gap: 24px; }
   .hero-eyebrow { font-size: 10px; margin-bottom: 18px; }
   .hero-eyebrow::before { width: 20px; margin-inline-end: 9px; }
-  .hero-h1 { font-size: clamp(30px, 8.8vw, 42px); line-height: 1.12; }
+  .hero-h1 { font-size: clamp(35px, 10.1vw, 48px); line-height: 1.06; }
   .hero-standfirst { display: none; }
 
   /* CTAs — primary stays confident but not oversized (>=44px touch) */
@@ -682,18 +683,18 @@ a.mobile-topic-pill:hover { border-color: var(--border-strong); }
   /* Essay list — leaner vertical rhythm */
   .mobile-essays { padding-top: 44px; padding-bottom: 26px; }
   .mobile-sec-hdr { padding: 0 0 18px; border-bottom-style: solid; border-bottom-color: var(--border-md); }
-  .mobile-sec-title { font-size: 26px; }
+  .mobile-sec-title { font-size: 30px; }
   .mobile-lead {
     margin-top: 4px;
     padding: 18px 0 22px;
     gap: 10px;
     border-bottom: 1px solid var(--border);
   }
-  .mobile-lead-title { font-size: 23px; line-height: 1.18; }
+  .mobile-lead-title { font-size: 26px; line-height: 1.08; }
   .mobile-lead-excerpt { font-size: 15px; line-height: 1.55; }
   .mobile-lead-foot { padding-top: 4px; }
   .mobile-div-item { padding: 17px 0; gap: 7px; border-bottom-color: var(--border); }
-  .mobile-div-title { font-size: 18px; line-height: 1.28; }
+  .mobile-div-title { font-size: 21px; line-height: 1.18; }
 
   /* View all — the list's terminator. Styled here, not at the base: the phone
      list is hidden above 600px, where it is left bare. */

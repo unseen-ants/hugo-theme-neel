@@ -9,14 +9,16 @@ Topics feature, the archive's topic sidebar, and responsive behaviour.
 ```sh
 npm install                      # once — installs @playwright/test
 npx playwright install chromium  # once — fetches the browser
-npm test                         # runs the suite (auto-starts hugo server on :1314)
+npm test                         # runs the suite (auto-starts hugo servers on :1314 and :1315)
 ```
 
 `npm run report` opens the HTML report; `npm run test:ui` opens the interactive runner.
 Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the theme builds with, 0.162.1 or newer).
 
-- `HUGO_TEST_PORT` — the server's port (default 1314). Outside CI, a server already listening
-  there is reused as is, so stop any other `hugo server` on that port first.
+- `HUGO_TEST_PORT` — the demo's port (default 1314). The port after it serves the same demo with its
+  homepage on the Taj skin, a design of its own that the demo doesn't show (`tests/taj-home/`: a config and
+  a home page laid over the exampleSite). Outside CI, a server already listening on either is reused as is,
+  so stop any other `hugo server` there first.
 - `HUGO_BIN` — the Hugo that `fixture-sites.spec.js` builds its throwaway sites with (default
   `hugo`). The browser suite's server still runs the `hugo` on PATH. The spec also reads this Hugo's
   version (`hugoAtLeast`, which ranks a `-DEV` build below its release, as Hugo's `ge` does): the
@@ -31,13 +33,14 @@ Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the the
 | Spec | Asserts |
 |------|---------|
 | `smoke.spec.js` | every key route (an essay included) is 200 with no JS errors; no Google-font / `localStorage` leakage |
-| `home.spec.js` | whole-card hit areas: the homepage essay list on desktop (the pinned card too; the tag pills stay links of their own; a hover anywhere lights the title), the `/topics/` cards (the sub-group pills stay links) and the phone list; plus the phone list's own markup (`<h3>` titles at an `<h4>`'s metrics, no inline style, "View all" under ≤600); the row's side column (its topic alone, the page's width); the hero's actions (the archive, no duplicate heading link, the reading guide, the primary button's hover with motion off); where the author card sits at each width |
-| `nav.spec.js` | the nav marks the current page (`aria-current` `page`) and an essay's section (`location`), in the bar and the phone menu; the phone menu in landscape: focus moves into it, Escape hands it back to the burger, the last link scrolls into view, and Tab past it closes the menu |
-| `topics.spec.js` | `/topics/` cards (one per topic: an essay's first tag), the dark first card, pluralised counts, sub-group links, the ≤700px breakpoint |
+| `home.spec.js` | the homepage on Neel: its line and source, the tiles (one link each, the count, gliding open under the pointer and the keyboard, at once with motion reduced), its three looks by clock and device with every text at 4.5:1, what fits the first screen, the one underline, the topics row, the note, the phone's stack, and the page without JavaScript |
+| `home-taj.spec.js` | the homepage on Taj: whole-card hit areas on its essay list on desktop (the pinned card too; the tag pills stay links of their own; a hover anywhere lights the title) and the phone list; plus the phone list's own markup (`<h3>` titles at an `<h4>`'s metrics, no inline style, "View all" under ≤600); the row's side column (its topic alone, the page's width); the hero's actions (the archive, no duplicate heading link, the reading guide, the primary button's hover with motion off); where the author card sits at each width |
+| `nav.spec.js` | the header: the same on every page, each menu word opens its page, the current page and an essay's section marked (`aria-current`); it scrolls away with the homepage's sky and sticks elsewhere; name, intro and menu never collide; on a phone the name and three icons on one line, and the menu: it pushes the homepage down and drops over an inner page, scrolls in landscape, Escape hands focus back to the button, Tab past its end closes it |
+| `topics.spec.js` | `/topics/` cards (one per topic: an essay's first tag), the dark first card, pluralised counts, sub-group links, whole-card hit areas, the ≤700px breakpoint |
 | `topic-page.spec.js` | a topic's page is its tag page: eyebrow, title/description from the tag's page, timeline, sidebar mark, back-link; a non-topic tag page |
 | `term-pages.spec.js` | **regression:** `/tags/<term>/` renders the essay timeline (not the terms index); `/tags/` lists every tag with its page's count |
 | `archive.spec.js` | the topics sidebar: links to each topic's tag page, the current entry marked, counts that match each page; and where it sits: under the page head below 961px with the DOM, painted and Tab order agreeing, beside it (and sticky) on desktop |
-| `motif.spec.js` | the motif band: the homepage ends with it after the "Why…" colophon; below 961px (1061px on Neel) every page does, in its skin's motif; wide screens keep the gutter texture; the homepage's lattice sits just under the colophon's pill, and both fade in on scroll; on a Neel essay from 1061px the inlay keeps to the margin, drawn as the band draws it, and the rule above the previous/next cards stops short of it; Taj's jali frames the layout, never under text, and wide layouts show none below 961px (pixel-checked) |
+| `motif.spec.js` | the motif band: a Taj homepage ends with it after the "Why…" colophon; below 961px (1061px on Neel) every page but the Neel homepage does, in its skin's motif; wide screens keep the gutter texture; the homepage's lattice sits just under the colophon's pill, and both fade in on scroll; on a Neel essay from 1061px the inlay keeps to the margin, drawn as the band draws it, and the rule above the previous/next cards stops short of it; Taj's jali frames the layout, never under text, and wide layouts show none below 961px (pixel-checked) |
 | `single.spec.js` | essay chrome: breadcrumb, tags, title, standfirst, meta, TOC + scroll-spy, the ≤960px "On this page" box (closed by default, 44px rows, the same links, one landmark, anchor jumps below the sticky header), reading progress, figures, code wells, prev/next, the Listen player (its focus, the play and speed buttons' names, its four speeds and the speed pill's one width, its own line on a phone with a seek bar of 80px or more and its place in the row above 600px, the error line, `listenDuration` in the server HTML), the meta line at phone widths (no wrapped line opens with a `·`) |
 | `now.spec.js` | the generic page (About), the Now page, Taj on a generic page, phone gutters, the standfirst's phone size and wrap |
 | `series.spec.js` | series term page and index, the "In this series" block |
@@ -46,7 +49,7 @@ Requires Node 18.17 or later and the `hugo` binary on PATH (the same one the the
 | `notfound.spec.js` | the 404: numerals box, headline, CTAs, topic pills, noindex, phone width |
 | `notjustwork.spec.js` | the Taj journal: doc head + `<h1>`, the three entry kinds, the sheet and pietra-dura frame on Taj, ≤600 (the column, titles, whole figures), the masthead link |
 | `touch.spec.js` | touch targets ("hit targets ≥ 44px"; `any-pointer: coarse`, so a phone, a tablet and a touch laptop; Chromium can't emulate a laptop's fine-main-pointer split, so the query itself is pinned through the CSSOM): every control on every route answers a 44px tap and covers no neighbour (hit-tested, packed rows capped to their gaps), the opened menu and TOC box, clicks at the edge of the burger's and the colophon pill's area, wrapped tag pills, bylines and breadcrumbs, "nothing moves" (the same screen without touch lays out identically), and a mouse that sees none of it |
-| `feeds.spec.js` | the feeds list essays only: the home feed (what Subscribe links to) is the five essays, newest first, with no About, Now, Colophon, Contact or Search and no 1 Jan 0001; Subscribe's, the footer's and the page's alternate link point at it; a section's, a tag's, a series' and an author's feeds list their essays; a taxonomy's lists its terms |
+| `feeds.spec.js` | the feeds list essays only: the home feed (what the RSS links open) is the seven essays, newest first, with no About, Now, Colophon, Contact or Search and no 1 Jan 0001; the homepage's RSS link, the footer's and the page's alternate link point at it; a section's, a tag's, a series' and an author's feeds list their essays; a taxonomy's lists its terms |
 | `seo.spec.js` | what `head.html` tells a crawler, read from the DOM of the exampleSite's pages: the `<title>`, one self-canonical that is also `og:url`, the description's sources and cuts, Open Graph and Twitter cards, article times and tags, JSON-LD, robots, keywords, the feed link, the favicon, and Hugo's `sitemap.xml` and `robots.txt` |
 | `content.spec.js` | what markdown renders into a page: the demo's callouts on Neel and Taj, a quotation in the pull-quote's face, the copy button (on its wrapper, copying exactly, announcing it, the keyboard, no script without code, nothing indexed), the table's look and its scroll box |
 | `focus.spec.js` | the theme's keyboard focus ring on both skins, none after a click, the TOC box's inset rows; pixel diffs of a focused control against itself unfocused — the code well's ring shows, and on a touch screen the ring keeps to the control, not its 44px tap area |
@@ -79,10 +82,13 @@ builds the exampleSite as `netlify.toml` does (that Hugo, a production build, Pa
 `--panicOnWarning`, with a base URL under the repository's name, and publishes it to GitHub Pages. It runs in
 the public repository only.
 
+`.github/workflows/release.yml` is the maintainer's release button. It publishes a release that has passed these
+tests, and does nothing in any other repository.
+
 Only GitHub's own actions are used, at their major version (`zizmor.yml` says why that is allowed for them
-and for nothing else). No job can write to the repository's contents: `ci.yml`'s jobs and the demo's build only
-read them, and the job that deploys the demo can only publish to Pages (`pages: write`, and `id-token: write`
+and for nothing else). Only `release.yml` can write to the repository's contents: `ci.yml`'s jobs and the demo's
+build only read them, and the job that deploys the demo can only publish to Pages (`pages: write`, and `id-token: write`
 for the OIDC token Pages checks).
 
 The maintainer's own repository runs more than this (the newest Hugo every week, a visual audit of the pages
-against the design, and the release pipeline); none of it is part of this repository.
+against the design, the copy button in Safari's engine, and what makes a release ready); none of it is part of this repository.

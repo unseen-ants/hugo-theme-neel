@@ -1,0 +1,19 @@
+{{- /* sky.html — the Neel homepage's opening: one line from the pinned essay, set very large,
+       and where it is from. The header above it stands on the same sky (home-neel.css), and the
+       lattice strip with its meenakari piece closes it.
+       The pinned essay is pinned.html's. The line is its `lead_line`, else its title. A site
+       with no essays shows its tagline, else its title, with no source. */ -}}
+{{- $pin := (partial "home/pinned.html" .).pin -}}
+<section class="home-sky">
+  {{- if $pin }}
+  <h1 class="home-line">{{ $pin.Params.lead_line | default $pin.Title }}</h1>
+  <p class="home-source">{{ i18n "leadFrom" }} <a href="{{ $pin.RelPermalink }}">{{ $pin.Title }}</a>, {{ $pin.ReadingTime }} {{ i18n "minShort" }}</p>
+  {{- else }}
+  <h1 class="home-line">{{ site.Params.tagline | default site.Title }}</h1>
+  {{- end }}
+</section>
+<div class="home-strip">
+  {{- with resources.Get "img/meenakari-piece.svg" | resources.Fingerprint }}
+  <img class="home-piece" src="{{ .RelPermalink }}" alt="" width="80" height="80">
+  {{- end }}
+</div>

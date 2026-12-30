@@ -23,9 +23,10 @@ test.describe('generic page (About)', () => {
     await expect(page.locator('.page-standfirst')).toHaveCSS('font-style', 'italic');
   });
 
-  test('title is Fraunces italic', async ({ page }) => {
+  test('title is Yrsa italic', async ({ page }) => {
     const h1 = page.locator('.page-title');
     await expect(h1).toHaveText('About');
+    await expect(h1).toHaveCSS('font-family', /^"?Yrsa/);
     await expect(h1).toHaveCSS('font-style', 'italic');
   });
 
@@ -38,7 +39,7 @@ test.describe('generic page (About)', () => {
 
   test('body reuses .prose typography', async ({ page }) => {
     await expect(page.locator('.page-prose.prose')).toHaveCount(1);
-    await expect(page.locator('.page-prose h2')).toHaveText('How to use it');
+    await expect(page.locator('.page-prose h2').first()).toHaveText('How to use it');
   });
 });
 
@@ -99,16 +100,17 @@ test.describe('now page', () => {
     await expect(headings.first()).toHaveText('Focus');
   });
 
-  test('appears in the primary nav', async ({ page }) => {
-    await expect(page.locator('.nav-editorial-links a', { hasText: /^Now$/ }).first())
-      .toHaveAttribute('href', /\/now\/?$/);
+  test('is off the menu, and the About page links to it', async ({ page }) => {
+    await expect(page.locator('.site-header a[href*="/now/"]')).toHaveCount(0);
+    await page.goto('/about/');
+    await expect(page.locator('.prose a[href="/now/"]')).toHaveCount(1);
   });
 
   test('title scales down at <=600px (responsive)', async ({ page }) => {
-    // desktop: 52px display; the <=600 media query eases it to 40px
-    await expect(page.locator('.now-title')).toHaveCSS('font-size', '52px');
+    // desktop: 60px display; the <=600 media query eases it to 46px
+    await expect(page.locator('.now-title')).toHaveCSS('font-size', '60px');
     await page.setViewportSize({ width: 600, height: 900 });
-    await expect(page.locator('.now-title')).toHaveCSS('font-size', '40px');
+    await expect(page.locator('.now-title')).toHaveCSS('font-size', '46px');
   });
 });
 
@@ -125,22 +127,22 @@ test.describe('phone gutters follow --page-x', () => {
   }
 });
 
-// The standfirst of the generic page, Now and Search (.standfirst, base.css): 22px on a
-// desk, stepping down to 18px / 1.5 on a phone with the display type, as the essay's does
+// The standfirst of the generic page, Now and Search (.standfirst, base.css): 25px on a
+// desk, stepping down to 21px / 1.36 on a phone with the display type, as the essay's does
 // (single.css); and it wraps naturally — the body's global `text-wrap: pretty`
 // over-tightens a phone measure, so standfirsts opt out of it.
 test.describe('standfirst on a phone', () => {
   for (const [route, sel] of [['/about/', '.page-standfirst'], ['/now/', '.now-standfirst'], ['/search/', '.search-standfirst']]) {
-    test(`${route}: 22px on a desk, 18px / 1.5 at 390px, a natural wrap on both`, async ({ page }) => {
+    test(`${route}: 25px on a desk, 21px / 1.36 at 390px, a natural wrap on both`, async ({ page }) => {
       const read = () => page.locator(sel).evaluate((el) => {
         const s = getComputedStyle(el);
         return { size: s.fontSize, line: s.lineHeight, wrap: s.textWrapStyle };
       });
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(route);
-      expect(await read()).toEqual({ size: '22px', line: '31.9px', wrap: 'auto' }); // `wrap`, not `pretty`
+      expect(await read()).toEqual({ size: '25px', line: '33px', wrap: 'auto' }); // `wrap`, not `pretty`
       await page.setViewportSize({ width: 390, height: 844 });
-      expect(await read()).toEqual({ size: '18px', line: '27px', wrap: 'auto' });
+      expect(await read()).toEqual({ size: '21px', line: '28.56px', wrap: 'auto' });
     });
   }
 });

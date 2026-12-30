@@ -2,7 +2,7 @@
 name = "Neel"
 license = "MIT"
 licenselink = "https://github.com/unseen-ants/hugo-theme-neel/blob/main/LICENSE"
-description = "Editorial, typography-led Hugo theme — deep-indigo ground, terracotta accent, Fraunces-italic display. Two locked palettes (Neel / Taj) configurably assigned per section or page."
+description = "Editorial, typography-led Hugo theme — deep-indigo ground, terracotta accent, italic display type. Two locked palettes (Neel / Taj) configurably assigned per section or page."
 homepage = "https://github.com/unseen-ants/hugo-theme-neel"
 demosite = "https://unseen-ants.github.io/hugo-theme-neel/"
 min_version = "0.162.1"

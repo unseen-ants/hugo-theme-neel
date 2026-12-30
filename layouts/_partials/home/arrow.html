@@ -1,0 +1,3 @@
+{{- /* arrow.html — a text with the arrow it ends in, if it has one, in a span of its own, so that
+       home-neel.css can move it on when its tile is pointed at. Takes the text. */ -}}
+{{- . | htmlEscape | replaceRE `([→←])\s*$` `<span class="home-tile-arrow">$1</span>` | safeHTML -}}

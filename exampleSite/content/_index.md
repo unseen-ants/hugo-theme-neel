@@ -1,17 +1,7 @@
 ---
 description: "A writer's notebook on engineering, leadership, and the texture of everyday systems."
-eyebrow: "Engineering · Leadership · Systems"
-headline: 'I write about the <em>quiet machinery</em> behind <span class="hl">resilient</span> teams.'
-standfirst: "Platforms, security, and the small invisible decisions that decide whether a Tuesday stays quiet — or becomes the worst day of the quarter."
-ctaPrimary:
-  text: "Browse all essays →"
-  url: "/posts/"
-ctaText:
-  text: "Start here"
-  url: "/start-here/"
+# The note at the foot of the page. Everything above it comes from the essays and hugo.toml.
 rationale:
-  label: 'Why I write here'
-  body:
-    - "Most of what I want to say is best read slowly, in a space that doesn't shout. So this is a quiet place — long-form, lightly designed, no feeds to chase."
-    - "If a single essay saves you an afternoon, or an outage, it has more than paid for itself."
+  label: "Neel above, terracotta below"
+  body: "The blue is indigo, called neel in Hindi. The piece on the strip is meenakari, enamel on metal. Both reward a slow look, which is all I would ask for the essays: long-form, lightly designed, and in no hurry."
 ---

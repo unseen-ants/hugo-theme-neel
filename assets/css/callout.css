@@ -15,7 +15,7 @@
    ════════════════════════════════════════════════════════════════ */
 .callout {
   --callout: var(--callout-info);
-  /* the body face, whatever the callout sits in — a pull-quote's italic Fraunces too */
+  /* the body face, whatever the callout sits in — a pull-quote's display italic too */
   font-family: var(--font-body);
   font-style: normal;
   margin: 32px 0;
@@ -61,8 +61,8 @@
   min-width: 0;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 18px;
-  line-height: 1.3;
+  font-size: 21px;
+  line-height: 1.2;
   color: var(--text-1);
 }
 .callout-head + .callout-body { margin-top: 8px; }

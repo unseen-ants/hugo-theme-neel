@@ -198,7 +198,7 @@ test.describe('keyboard focus ring on a touch screen', () => {
   for (const [route, sel, why] of [
     [ESSAY, '.article-breadcrumb a', 'a 16px link whose area reaches 28px below it'],
     [ESSAY, '.article-tags .tag-pill', 'a packed pill'],
-    ['/', '.footer-links a', 'a footer text link'],
+    ['/posts/', '.footer-links a', 'a footer text link'],
     [ESSAY, 'a.article-byline-link', 'a lone author: a 13px link with the full 44px'],
   ]) {
     test(`the ring keeps to the control, not its 44px tap area: ${sel} (${why})`, async ({ page }) => {

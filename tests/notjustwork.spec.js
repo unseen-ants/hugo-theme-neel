@@ -25,11 +25,11 @@ test.describe('Not just work — the journal', () => {
     const titles = await page.locator('.njw-entry-title').evaluateAll((els) =>
       els.map((e) => [e.tagName, e.textContent, e.className.match(/njw-title-(\w+)/)[1], getComputedStyle(e).fontSize]));
     expect(titles).toEqual([
-      ['H2', 'Marit Okonjo-Vale', 'lg', '32px'],
-      ['H2', 'The pile by the bed', 'sm', '20px'],
-      ['H2', 'A bookshelf', 'md', '24px'],
-      ['H2', 'This site', 'md', '24px'],
-      ['H2', 'Dal, properly', 'md', '24px'],
+      ['H2', 'Marit Okonjo-Vale', 'lg', '37px'],
+      ['H2', 'The pile by the bed', 'sm', '23px'],
+      ['H2', 'A bookshelf', 'md', '28px'],
+      ['H2', 'This site', 'md', '28px'],
+      ['H2', 'Dal, properly', 'md', '28px'],
     ]);
     expect(await page.locator('.njw-run-num').allTextContents()).toEqual(['42 km', '9 walks', '11 h']);
     await expect(page.locator('blockquote.njw-entry-quote')).toHaveText('Every system is documented by the way it fails.');
@@ -62,7 +62,7 @@ test.describe('Not just work — the journal', () => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(URL);
     expect(await page.locator('.njw-entry').first().evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ')[0])).toBe('56px');
-    expect(await page.locator('.njw-title-lg').evaluate((e) => getComputedStyle(e).fontSize)).toBe('26px');
+    expect(await page.locator('.njw-title-lg').evaluate((e) => getComputedStyle(e).fontSize)).toBe('30px');
     expect(await page.locator('.njw-doc-head').evaluate((e) => getComputedStyle(e).flexDirection)).toBe('column');
     // the row of figures wraps between them: each one a single line ("42 / km" before), and
     // none runs out of the entry
@@ -77,8 +77,10 @@ test.describe('Not just work — the journal', () => {
     expect(Math.max(...figures.map((f) => f.over))).toBeLessThanOrEqual(0);
   });
 
-  test("the homepage's OFF THE CLOCK row links here", async ({ page }) => {
-    await page.goto('/');
+  test("the About page links here, and so does the Taj homepage's OFF THE CLOCK row", async ({ page }) => {
+    await page.goto('/about/');
+    await expect(page.locator(`.prose a[href="${URL}"]`)).toHaveCount(1);
+    await page.goto(`${process.env.NEEL_TAJ_HOME}/`);
     await expect(page.locator('.masthead-link').first()).toHaveAttribute('href', URL);
   });
 });

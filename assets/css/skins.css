@@ -26,19 +26,9 @@ body[data-skin="neel"] {
   --text-3:         #b0a488;
   --text-4:         #9a8d6e;
 
-  --dark-text-1:    #f0e8d8;
-  --dark-text-2:    rgba(244,239,228,0.5);
-  --dark-text-3:    rgba(244,239,228,0.3);
-  --dark-text-4:    rgba(244,239,228,0.2);
-
-  --dark-text-subtle: rgba(244,239,228,0.45);
-  --dark-text-faint:  rgba(244,239,228,0.25);
-
   --border:         rgba(240,232,216,0.07);
   --border-md:      rgba(240,232,216,0.13);
   --border-strong:  rgba(240,232,216,0.22);
-  --dark-border:    rgba(244,239,228,0.08);
-  --dark-border-md: rgba(244,239,228,0.15);
 
   /* Code colours (single.css's .chroma tokens): the skin's own accent and greys,
      as they always were here. Taj sets its own, darker ones — see below. */
@@ -48,6 +38,11 @@ body[data-skin="neel"] {
   /* Inline code in the prose (single.css's .prose code, on its 7% chip over the indigo):
      --accent is 3.97:1 there, under AA's 4.5:1, so a lighter terracotta (4.92:1). */
   --code-inline:    #d6845e;
+  /* The Topics page (topics.css): a topic's name in the homepage's light terracotta, and a
+     sub-group's count in the inline code's: 6.65:1 and 4.85:1 on a card, more on the page.
+     Over a row's wash the count takes the name's colour (5.77:1). */
+  --topic-title:    #e0a785;
+  --topic-count:    var(--code-inline);
 
   /* Callout hues (callout.css), as "r, g, b" for its alphas — semantic, status not
      brand: info blue, tip green, warning amber, danger red, note purple.
@@ -65,12 +60,52 @@ body[data-skin="neel"] {
   /* Tint bases for the components' own alphas — rgba(var(--tint-rgb), .05) etc.:
      cream on the indigo ground (and on --surface-dark), ink on Taj's ivory. */
   --tint-rgb:      240, 232, 216;
-  --dark-tint-rgb: 244, 239, 228;
   --shadow-drop:   0 18px 40px rgba(5,12,22,0.45);
 
   --glow: transparent;
   /* One motif on Neel: the inlay tile, in the band and in every gutter. */
   --motif: url("{{ (resources.Get "img/diamond-inlay.svg" | resources.Fingerprint).RelPermalink }}");
+
+  /* The homepage (home-neel.css). Its strip's lattice is the inlay's drawing in one strong
+     terracotta, to be read at 44px on flat navy. */
+  --lattice: url("{{ (resources.Get "img/lattice-tile.svg" | resources.Fingerprint).RelPermalink }}");
+  --home-ink:     #0d1e35;
+  --home-cream:   #efe6d4;
+  --home-navy:    #0d1e35;
+  --home-line:    #c8683f; /* the one underline */
+  --home-rule:    rgb(239 230 212 / 25%);
+  --home-divider: rgb(239 230 212 / 40%);
+  /* daytime: the default look. Head.html's theme-color metas repeat the three skies. */
+  --sky:          #a9bcd9;
+  --sky-ink:      var(--home-ink);
+  /* the cloth grain over it (home-neel.css), by morning and by day */
+  --sky-grain: url("{{ (resources.Get "img/sky-grain.svg" | resources.Fingerprint).RelPermalink }}");
+  /* The tiles darken along the row, 1 the newest essay, 6 all the older ones. The jump from
+     3 to 4 is deliberate: a terracotta between them is too dark for ink and too light for
+     cream. So is a blue between the daytime and the dark sky. */
+  --tile-1: #ecc7af;  --tile-1-ink: var(--home-ink);
+  --tile-2: #e0a785;  --tile-2-ink: var(--home-ink);
+  --tile-3: #d2875e;  --tile-3-ink: var(--home-ink);
+  --tile-4: #8f4423;
+  --tile-5: #733519;
+  --tile-6: #3c1a0b;
+}
+/* The homepage's other two looks. Morning is the visitor's clock (head.html's script marks
+   <html>) and changes the sky alone; a device set to dark takes the deep range at any hour. */
+@media not all and (prefers-color-scheme: dark) {
+  html[data-sky="morning"] body[data-skin="neel"] { --sky: #c9d6ec; }
+}
+@media (prefers-color-scheme: dark) {
+  body[data-skin="neel"] {
+    --sky:     #152a54;
+    --sky-ink: var(--home-cream);
+    --tile-1: #9a4f2c;  --tile-1-ink: var(--home-cream);
+    --tile-2: #7f3f20;  --tile-2-ink: var(--home-cream);
+    --tile-3: #653018;  --tile-3-ink: var(--home-cream);
+    --tile-4: #4d2411;
+    --tile-5: #391a0c;
+    --tile-6: #241006;
+  }
 }
 
 /* ── Taj skin — cool ivory marble ground, jade accent ──────────── */
@@ -89,22 +124,11 @@ body[data-skin="taj"] {
   --text-3:         #6c6a61;
   --text-4:         #8e8b80;
 
-  /* Taj's --surface-dark (#dedbd1) is a recessed ivory well, not a dark one, so
-     text and rules on it are ink — cream there measured 1.14:1. */
-  --dark-text-1:    #25241f;
-  --dark-text-2:    #4a4842;
-  --dark-text-3:    #6c6a61;
-  --dark-text-4:    #8e8b80;
-  --dark-text-subtle: #4a4842;
-  --dark-text-faint:  #8e8b80;
-
   --border:         rgba(37,36,31,0.10);
   --border-md:      rgba(37,36,31,0.15);
   --border-strong:  rgba(37,36,31,0.20);
-  --dark-border:    rgba(37,36,31,0.10);
-  --dark-border-md: rgba(37,36,31,0.15);
 
-  /* Code colours, on the same light well. --accent (4.48:1), --text-3 (3.92:1) and
+  /* Code colours, on --surface-dark, a light well on this skin. --accent (4.48:1), --text-3 (3.92:1) and
      --text-4 (2.46:1) fall short of AA's 4.5:1 there, so keywords, numbers and tags
      take --accent-hover (6.02:1), and names, comments and line numbers one warm
      grey (5.22:1; 4.58:1 on an hl_lines row's jade tint, as painted). */
@@ -114,6 +138,10 @@ body[data-skin="taj"] {
   /* Inline code in the prose, on its chip over the marble: --accent is 4.41:1, so
      --accent-hover (5.92:1), which the code blocks' keywords already use. */
   --code-inline:    var(--accent-hover);
+  /* The Topics page: a topic's name and its sub-groups' counts in the deep jade, 7.72:1 on a
+     card and 6.46:1 on a row's wash. */
+  --topic-title:    var(--accent-hover);
+  --topic-count:    var(--accent-hover);
 
   /* Callout hues, deep on the marble — lapis and carnelian are the pietra-dura
      studs' own, the carnelian deepened; each clears AA on its own wash, and as an
@@ -130,7 +158,6 @@ body[data-skin="taj"] {
   --table-head:     #595750;
 
   --tint-rgb:      37, 36, 31;
-  --dark-tint-rgb: 37, 36, 31;
   /* the journal sheet's own shadow ink (.njw-wrap), lighter for a dropdown */
   --shadow-drop:   0 18px 40px rgba(42,35,22,0.2);
 
@@ -218,8 +245,8 @@ body[data-skin="neel"] {
   body[data-skin="neel"]:has(.article-wrap) { --gutter-motif: none; }
 }
 
-/* The homepage carries no gutter texture — it reads cleaner full-bleed, and
-   ends with the .motif-strip band instead. */
+/* No homepage carries a gutter texture. Taj's reads cleaner without, and ends with
+   the .motif-strip band instead; Neel's is full width, with its own strip of lattice. */
 body[data-kind="home"] { --gutter-motif: none; }
 
 /* Taj: tinted jade jali framing both gutters, soft marble glow up top. The

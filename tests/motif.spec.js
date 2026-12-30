@@ -3,7 +3,9 @@ const { screenshot } = require('./screenshot');
 
 // The skin's motif: gutter texture on wide screens, a band above the footer
 // where the gutter texture shows nothing — ≤960px (the texture is
-// desktop-only), and on Neel ≤1060px. The homepage always ends with the band.
+// desktop-only), and on Neel ≤1060px. Taj's homepage always ends with the band; Neel's has none
+// (its own strip of lattice is home.spec.js's).
+const TAJ_HOME = `${process.env.NEEL_TAJ_HOME}/`;
 const band = (page) => page.evaluate(async () => {
   const s = document.querySelector('.motif-strip');
   const cs = getComputedStyle(s);
@@ -24,10 +26,10 @@ const JALI = 'rgba(63,122,99,0.20)';       // Taj's jade circles
 
 test.describe('motif band', () => {
   for (const width of [1280, 390]) {
-    test(`the homepage ends with the meenakari band, footer joined to it (${width}px)`, async ({ page }) => {
+    test(`the Taj homepage ends with the jali band, footer joined to it (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto('/');
-      expect(await band(page)).toEqual({ shown: true, height: 120, stroke: MEENAKARI, footerRule: 'none', gap: 0 });
+      await page.goto(TAJ_HOME);
+      expect(await band(page)).toEqual({ shown: true, height: 120, stroke: JALI, footerRule: 'none', gap: 0 });
       // …and it comes after the "Why…" colophon
       const order = await page.evaluate(() =>
         !!(document.querySelector('.neel-rationale').compareDocumentPosition(document.querySelector('.motif-strip')) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -36,19 +38,19 @@ test.describe('motif band', () => {
   }
 
   // The lattice sits close under the colophon's pill: the band follows the closed
-  // colophon's 4px, and its top fade is 14px, so the pill's foot is under 20px from where the tile shows.
+  // colophon's 4px, and its top fade is 28px, so the pill's foot is 32px from where the tile shows.
   for (const width of [1440, 390]) {
     test(`the lattice starts just under the colophon's pill (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: 'reduce' }); // no fade, so no transform on the colophon
-      await page.goto('/');
+      await page.goto(TAJ_HOME);
       const gap = await page.evaluate(() => {
         const fade = parseFloat(getComputedStyle(document.querySelector('.motif-strip')).backgroundImage.match(/rgba\(0, 0, 0, 0\) (\d+)px/)[1]);
         return document.querySelector('.motif-strip').getBoundingClientRect().top + fade
           - document.querySelector('.neel-trigger').getBoundingClientRect().bottom;
       });
       expect(gap).toBeGreaterThanOrEqual(0);
-      expect(gap).toBeLessThan(20);
+      expect(gap).toBeLessThan(36);
       // opened, the colophon's paragraphs keep their 28px clear of the band
       await page.locator('.neel-rat').evaluate((d) => { d.open = true; });
       await expect(page.locator('.neel-rationale')).toHaveCSS('padding-bottom', '28px');
@@ -61,12 +63,12 @@ test.describe('motif band', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const opacity = () => page.evaluate(() =>
       ['.neel-rationale', '.motif-strip'].map((s) => Number(getComputedStyle(document.querySelector(s)).opacity)));
-    await page.goto('/');
+    await page.goto(TAJ_HOME);
     expect(await opacity(), 'below the fold, both are yet to fade in').toEqual([0, 0]);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(opacity).toEqual([1, 1]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto(TAJ_HOME);
     expect(await opacity()).toEqual([1, 1]);
   });
 

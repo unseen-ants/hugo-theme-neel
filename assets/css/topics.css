@@ -1,10 +1,8 @@
 /* ════════════════════════════════════════════════════════════════
-   Neel — Topics index (/topics/): header + grid of topic cards with a
-   featured dark-grain variant and sub-group pills. Colour-agnostic
-   (token-driven). A topic's page is its tag page (/tags/<tag>/), the
-   archive layout in list.css.
-
-   Card radius is --radius-lg for BOTH the light and dark cards.
+   Neel — Topics index (/topics/): header + topic cards, all alike, each
+   listing its sub-groups; on a phone, a row a topic that opens. Token-driven
+   (--topic-title and --topic-count are skins.css's). A topic's page is its
+   tag page (/tags/<tag>/), the archive layout in list.css.
    ════════════════════════════════════════════════════════════════ */
 
 /* ── Page layout + header ────────────────────────────────────── */
@@ -21,7 +19,7 @@
   color: var(--text-4);
   margin-bottom: var(--gap);
 }
-.terms-h1 { font-size: 52px; line-height: 1.08; margin: 0 0 var(--gap); } /* an <h1> */
+.terms-h1 { font-size: 60px; line-height: 1.02; margin: 0 0 var(--gap); } /* an <h1> */
 .terms-desc {
   font-family: var(--font-body);
   font-size: 17px;
@@ -37,17 +35,22 @@
 }
 
 /* ── Card grid ───────────────────────────────────────────────── */
+/* Columns, not a grid row: each card is only as tall as its list, and the cards
+   pack down up to three columns, so a long list leaves no gap beside a short one.
+   They read down each column. 260px holds two columns from 601px, where the phone
+   rows hand over (below). */
 .topic-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--gap);
+  columns: 3 260px;
+  column-gap: var(--gap);
 }
-/* a .card (surface, hairline, radius-lg); the featured one adds .card-dark */
+/* a .card (surface, hairline, radius-lg) */
 .topic-card {
-  padding: var(--card-pad-lg);
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+  padding: var(--card-pad-lg) var(--card-pad-lg) 14px;
   display: flex;
   flex-direction: column;
-  gap: var(--gap);
+  gap: 4px;
   transition: border-color var(--transition-fast);
 }
 .topic-card:hover { border-color: var(--accent); }
@@ -57,71 +60,155 @@
   justify-content: space-between;
   gap: var(--gap);
   padding-bottom: var(--gap);
-  border-bottom: 1px dashed var(--border-md);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
 }
-/* a topic whose essays carry no other tags: no sub-groups, so no divider */
-.topic-card-head:last-child { padding-bottom: 0; border-bottom: none; }
+/* a topic whose essays carry no other tags: no sub-groups, so no rule */
+.topic-card-head:last-child { padding-bottom: 14px; border-bottom: none; }
+/* the topic's name in --topic-title (skins.css): colour marks the top level */
 .topic-card-title {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 28px;
-  line-height: 1.15;
+  font-size: 32px;
+  line-height: 1.06;
   letter-spacing: -0.015em;
   font-weight: 400;
-  color: var(--text-1);
+  color: var(--topic-title);
   text-decoration: none;
-  transition: color var(--transition-fast);
   /* a flex item won't shrink below its longest word: without this one long
      compound name (a German topic, say) widens the card and the page */
   min-width: 0;
 }
-.topic-card-title:hover { color: var(--text-3); }
 .topic-card-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--label-spacing-sm);
-  text-transform: uppercase;
-  color: var(--text-4);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--code-muted);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* ── Subtag pills ────────────────────────────────────────────── */
-.topic-subtags { display: flex; flex-wrap: wrap; gap: var(--gap-xs); }
-.subtag { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; padding: 3px 10px; } /* a .pill */
-.subtag-count {
-  color: var(--text-4);
-  font-size: 8px;
+/* ── Sub-groups: one a line, the count on the right ──────────── */
+/* A row is the whole sub-group: its wash reaches 8px past the words, the hairlines
+   between rows stop at them. A one-line row is 46px. The phone rows' links
+   (.topic-row-link, below) are the same rows. */
+.topic-subtags { display: block; }
+.subtag, .topic-row-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--gap);
+  margin-inline: -8px;
+  padding: 11px 8px;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-1);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
+:is(.subtag, .topic-row-link) + :is(.subtag, .topic-row-link) {
+  background-image: linear-gradient(var(--border-md), var(--border-md));
+  background-size: calc(100% - 16px) 1px;
+  background-position: 8px 0;
+  background-repeat: no-repeat;
+}
+.subtag-count, .topic-row-link-count {
+  flex-shrink: 0;
+  font-size: 15px;
+  color: var(--topic-count);
+  font-variant-numeric: tabular-nums;
+}
+:is(.subtag, .topic-row-link):hover {
+  color: var(--topic-title);
+  background-color: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+/* the count takes the name's colour on the wash, where --topic-count drops under AA on Neel */
+:is(.subtag, .topic-row-link):hover > span { color: var(--topic-title); }
 
 /* Whole card is the hit area — the title's stretched
-   ::after; the sub-group pills stay links of their own above it. */
+   ::after; the sub-group rows stay links of their own above it. */
 .topic-card { position: relative; }
 .topic-card-title::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 .subtag { position: relative; z-index: 2; }
 
-/* ── Featured dark-grain card ────────────────────────────────── */
-/* .card-dark brings the grain well; the card keeps radius-lg and no hairline */
-.topic-card-dark {
-  border-radius: var(--radius-lg);
-  border-color: transparent;
+/* ── A phone: a row a topic ──────────────────────────────────── */
+/* Its name and count, and under them its first sub-groups; a tap opens the list
+   (a native <details>, closed at first), a link to the topic's page first. A topic
+   with no sub-groups is a link to its page. Shown at ≤600px (below). */
+.topic-rows { display: none; border-top: 1px solid var(--border-md); }
+.topic-row { border-bottom: 1px solid var(--border-md); }
+.topic-row-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0 17px;
+  list-style: none;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
 }
-.topic-card-dark:hover { border-color: var(--accent); }
-.topic-card-dark .topic-card-head { border-bottom-color: var(--dark-border); }
-.topic-card-dark .topic-card-title { color: var(--dark-text-1); }
-.topic-card-dark .topic-card-title:hover { color: var(--accent); }
-.topic-card-dark .topic-card-count { color: var(--dark-text-3); }
-.topic-card-dark .subtag {
-  color: var(--dark-text-subtle);
-  border-color: var(--dark-border-md);
+.topic-row-head::-webkit-details-marker { display: none; }
+.topic-row-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 3px;
 }
-.topic-card-dark a.subtag:hover { color: var(--dark-text-1); border-color: rgba(var(--dark-tint-rgb), 0.4); }
-.topic-card-dark .subtag-count { color: var(--dark-text-faint); }
+.topic-row-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 29px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--topic-title);
+}
+.topic-row-count, .topic-row-peek {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--code-muted);
+}
+.topic-row-count { font-weight: 500; white-space: nowrap; }
+.topic-row-peek {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topic-row[open] .topic-row-peek { display: none; }
+.topic-row-head svg { color: var(--text-2); }
+.topic-row[open] .topic-row-head svg { transform: rotate(180deg); }
+.topic-row-go { width: 20px; text-align: center; font-size: 18px; line-height: 1; color: var(--text-2); }
+.topic-row-list { padding: 0 0 12px; }
+.topic-row-all { color: var(--topic-title); }
+.topic-row-all > span { color: inherit; }
+/* the open animation clips the list's height (below), and the first row's ring
+   would lose its top edge to it: the rows ring inside */
+.topic-row-link:focus-visible { outline-offset: -2px; }
+/* the open and the close, where supported and wanted (the essay's TOC box, single.css) */
+@media (prefers-reduced-motion: no-preference) {
+  .topic-row-head svg { transition: transform 0.28s ease; }
+  @supports (interpolate-size: allow-keywords) {
+    .topic-row::details-content {
+      /* clipped down only: a row's wash reaches 8px past the list either side */
+      block-size: 0; overflow: visible clip;
+      transition: block-size 0.32s ease, content-visibility 0.32s allow-discrete;
+    }
+    .topic-row[open]::details-content { block-size: auto; }
+  }
+}
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 700px) {
-  .terms-h1 { font-size: 38px; }
-  /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to its longest word, so
-     `overflow-wrap` (base.css) alone can't hold the cards to the phone's width */
-  .topic-grid { grid-template-columns: minmax(0, 1fr); }
+  .terms-h1 { font-size: 44px; }
+}
+/* a phone: the rows, whose own top rule stands in for the divider */
+@media (max-width: 600px) {
+  .terms-divider, .topic-grid { display: none; }
+  .topic-rows { display: block; }
 }

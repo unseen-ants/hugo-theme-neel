@@ -1,0 +1,35 @@
+{{- /* topics-row.html — under the tiles on the Neel homepage: the topics (topics.html, in its
+       order), then the home page's feed and the email address written out, so it can be copied.
+       The feed is written twice, before the address in the row and after it in the phone's
+       list, and CSS shows one, so the keyboard's order is the order on screen. A part with
+       nothing to show is left out, and with neither there is no row. */ -}}
+{{- $topics := (partialCached "topics.html" . site.Language.Lang).items -}}
+{{- $rss := site.Home.OutputFormats.Get "rss" -}}
+{{- $email := (site.Params.social | default dict).email -}}
+{{- if or $topics $rss $email }}
+<div class="home-topics">
+  {{- with $topics }}
+  <nav class="home-topics-list" aria-labelledby="home-topics-label">
+    <p id="home-topics-label">{{ i18n "essaysOn" }}</p>
+    <ul>
+      {{- range . }}
+      <li><a href="{{ .url }}">{{ .title }}</a></li>
+      {{- end }}
+    </ul>
+  </nav>
+  {{- end }}
+  {{- if or $rss $email }}
+  <ul class="home-contact">
+    {{- with $rss }}
+    <li{{ if $email }} class="home-contact-row"{{ end }}><a href="{{ .RelPermalink }}">RSS</a></li>
+    {{- end }}
+    {{- with $email }}
+    <li><a href="mailto:{{ . }}">{{ . }}</a></li>
+    {{- end }}
+    {{- if $email }}{{ with $rss }}
+    <li class="home-contact-stack"><a href="{{ .RelPermalink }}">RSS</a></li>
+    {{- end }}{{ end }}
+  </ul>
+  {{- end }}
+</div>
+{{- end }}

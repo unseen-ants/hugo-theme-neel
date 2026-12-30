@@ -27,7 +27,16 @@
     }
   }
   document.addEventListener('click', closeOutside);
-  document.addEventListener('focusin', closeOutside);
+
+  // Focus that leaves by the keyboard closes the menu. A tap or a mouse press moves focus too, before
+  // its click: closing then would move the page (where the panel pushes it down) and the click would
+  // miss. Its click closes the menu instead.
+  var pointer = false;
+  document.addEventListener('pointerdown', function () { pointer = true; }, true);
+  ['click', 'pointercancel', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function () { pointer = false; }, true);
+  });
+  document.addEventListener('focusin', function (e) { if (!pointer) closeOutside(e); });
 
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && menu.classList.contains('open')) {

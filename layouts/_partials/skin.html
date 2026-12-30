@@ -1,0 +1,11 @@
+{{- /* skin.html — the skin a page wears (the context: the page): its own `skin: neel|taj`
+       front matter (which Hugo's own `cascade` can set for a whole section; see README),
+       else params.skin.default, else "neel". Always "neel" or "taj": anything else,
+       including a non-string (`skin: true`, `skin: [taj]`), falls back. Values are printed
+       to strings first: `in` on a bool or a list would never match a name. Returns a string. */ -}}
+{{- $skins := slice "neel" "taj" -}}
+{{- $default := printf "%v" (site.Params.skin.default | default "neel") -}}
+{{- if not (in $skins $default) }}{{ $default = "neel" }}{{ end -}}
+{{- $skin := printf "%v" (.Params.skin | default $default) -}}
+{{- if not (in $skins $skin) }}{{ $skin = $default }}{{ end -}}
+{{- return $skin -}}

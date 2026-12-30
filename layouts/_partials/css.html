@@ -3,7 +3,7 @@
        that's missing is a build error, not a silently dropped stylesheet.
        Process the font and skin templates so Hugo resolves their asset URLs.
        In dev (hugo server) we skip minify/fingerprint for faster rebuilds. */ -}}
-{{- $layers := slice "tokens" "fonts" "skins" "base" "chrome" "home" "list" "topics" "single" "page" "author" "search" "notfound" "notjustwork" "callout" "touch" -}}
+{{- $layers := slice "tokens" "fonts" "skins" "base" "chrome" "home" "home-neel" "list" "topics" "single" "page" "author" "search" "notfound" "notjustwork" "callout" "touch" -}}
 {{- $parts := slice -}}
 {{- range $layers -}}
   {{- $css := resources.Get (printf "css/%s.css" .) -}}

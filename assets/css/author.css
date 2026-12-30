@@ -25,7 +25,7 @@
   border: 1px solid var(--border-md);
   object-fit: cover;
 }
-.author-avatar.monogram { font-size: 32px; }
+.author-avatar.monogram { font-size: 37px; }
 .author-head .term-eyebrow { margin-bottom: 8px; }
 /* a flex item won't shrink below its longest word: without this one long
    one-word name widens the head and the page (base.css's break-word then wraps it) */
@@ -85,14 +85,14 @@
   border: 1px solid var(--border-md);
   object-fit: cover;
 }
-.author-card-avatar.monogram { font-size: 20px; }
+.author-card-avatar.monogram { font-size: 23px; }
 .author-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .author-card-name {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 19px;
+  font-size: 22px;
   color: var(--text-1);
-  line-height: 1.2;
+  line-height: 1.1;
 }
 .author-card-role {
   font-family: var(--font-mono);
@@ -112,7 +112,7 @@
 @media (max-width: 600px) {
   .author-head { gap: 16px; }
   .author-avatar { width: 60px; height: 60px; }
-  .author-avatar.monogram { font-size: 26px; }
+  .author-avatar.monogram { font-size: 30px; }
   /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to its longest word, so a long
      name would widen the page (`overflow-wrap`, base.css, can't stop it alone) */
   .author-index { grid-template-columns: minmax(0, 1fr); }

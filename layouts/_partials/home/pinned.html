@@ -1,0 +1,18 @@
+{{- /* pinned.html — which essay the Neel homepage's large line comes from, and which are left for
+       its tiles. sky.html and tiles.html both ask here, so an essay is never shown twice.
+       Pinned: the newest with `featured: true` (none, when featuredPostsCount is 0), else the
+       newest that has a `lead_line`, else the newest.
+       Returns a dict: pin (the essay, or false on a site with none) and rest (the others,
+       newest first; a site's only essay is in both, so it still has a tile). */ -}}
+{{- $essays := partialCached "essays.html" . site.Language.Lang -}}
+{{- $posts := (where site.RegularPages "Section" "in" $essays.sections).ByDate.Reverse -}}
+{{- $pins := slice -}}
+{{- /* honour an explicit featuredPostsCount=0; `default` would coerce 0 to 1 */ -}}
+{{- if not (and (isset site.Params "featuredpostscount") (eq (int site.Params.featuredPostsCount) 0)) }}{{ $pins = where $posts "Params.featured" true }}{{ end -}}
+{{- $pin := false -}}
+{{- /* a lead_line left empty is none */ -}}
+{{- $lines := where (where $posts "Params.lead_line" "ne" nil) "Params.lead_line" "ne" "" -}}
+{{- range first 1 ($pins | default $lines | default $posts) }}{{ $pin = . }}{{ end -}}
+{{- $rest := $posts -}}
+{{- if and $pin (gt (len $posts) 1) }}{{ $rest = $posts | complement (slice $pin) }}{{ end -}}
+{{- return (dict "pin" $pin "rest" $rest) -}}

@@ -4,7 +4,8 @@ date: {{ .Date }}
 draft: true
 summary: ""          # the standfirst under the title, and the excerpt in lists
 tags: []             # the FIRST tag is the essay's topic; the rest are sub-groups under it
-featured: false      # true → PINNED on the homepage essay list
+featured: false      # true → the homepage opens with this essay
+# lead_line: ""      # ...and with this line of it, set very large (else its title)
 # authors: ["Your Name"]   # byline; linked author pages need the `authors` taxonomy
 # series: ["Field Notes"]  # "In this series" block; needs the `series` taxonomy
 # skin: neel         # optional per-page palette override (neel | taj)

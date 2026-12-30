@@ -1,18 +1,11 @@
 <!DOCTYPE html>
 <html lang="{{ site.Language.Lang }}"{{ with site.Language.Direction }} dir="{{ . }}"{{ end }}>
-{{- /* ── Skin — the page's `skin: neel|taj` front matter (which Hugo's own
-       `cascade` can set for a whole section; see README), else
-       params.skin.default, else "neel". Always "neel" or "taj" — anything else,
-       including a non-string (`skin: true`, `skin: [taj]`), falls back; emitted as
-       data-skin below and passed to head for the matching theme-color. */ -}}
-{{- /* The two palettes and each one's <meta theme-color> (its --bg in skins.css).
-       Values are printed to strings first: `index` errors on a bool key and
-       treats a list as a key path. */ -}}
-{{- $skins := dict "neel" "#0d1e35" "taj" "#e9e7df" -}}
-{{- $default := printf "%v" (site.Params.skin.default | default "neel") -}}
-{{- if not (isset $skins $default) }}{{ $default = "neel" }}{{ end -}}
-{{- $skin := printf "%v" (.Params.skin | default $default) -}}
-{{- if not (isset $skins $skin) }}{{ $skin = $default }}{{ end -}}
+{{- /* The skin, "neel" or "taj" (skin.html), emitted as data-skin below, and each one's
+       <meta theme-color> (its --bg in skins.css) passed to the head. The Neel homepage paints
+       its own ground to the edges (home-neel.css): a sky that has its own theme-color, and no
+       motif band or footer, since its bottom rows take their place. */ -}}
+{{- $skin := partial "skin.html" . -}}
+{{- $neelHome := and .IsHome (eq $skin "neel") -}}
 {{- /* "paginate" — a layout that paginates (list.html and the term layouts) defines it, and it
        runs here, before the head. The head names the page's own address, and a paginated
        list's pages 2 and on each have one (paginate.html files it away for the head). Hugo
@@ -23,7 +16,7 @@
        the block is empty, and the head writes the permalink. */ -}}
 {{- block "paginate" . }}{{ end -}}
 <head>
-{{ partial "head.html" (dict "ctx" . "themeColor" (index $skins $skin)) }}
+{{ partial "head.html" (dict "ctx" . "themeColor" (cond (eq $skin "taj") "#e9e7df" "#0d1e35") "neelHome" $neelHome) }}
 </head>
 <body data-skin="{{ $skin }}" data-kind="{{ .Kind }}">
   <div class="page">
@@ -42,10 +35,12 @@
     <main class="main-content{{ block "mainClass" . }}{{ end }}"{{ block "mainAttrs" . }}{{ if and .IsPage (not .Params.noindex) }} data-pagefind-body{{ end }}{{ end }}>
       {{- block "main" . }}{{ end -}}
     </main>
-    {{- /* the skin's motif as a band above the footer: always on the homepage,
+    {{- if not $neelHome }}
+    {{- /* the skin's motif as a band above the footer: always on the Taj homepage,
            elsewhere only on screens too narrow for the gutter texture (chrome.css) */}}
     <div class="motif-strip" aria-hidden="true"></div>
     {{ partial "footer.html" . }}
+    {{- end }}
   </div>
   {{ partial "script.html" "js/nav.js" }}
   {{- block "scripts" . }}{{ end }}

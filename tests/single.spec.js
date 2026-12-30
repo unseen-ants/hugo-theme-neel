@@ -27,11 +27,12 @@ test.describe('essay header', () => {
     await expect(pills.first()).toHaveText('Platform');
   });
 
-  test('title is Fraunces italic 50px', async ({ page }) => {
+  test('title is Yrsa italic 58px', async ({ page }) => {
     const h1 = page.locator('.article-h1');
     await expect(h1).toHaveText(/The Error Message Is the Interface/);
     await expect(h1).toHaveCSS('font-style', 'italic');
-    await expect(h1).toHaveCSS('font-size', '50px');
+    await expect(h1).toHaveCSS('font-family', /^"?Yrsa/);
+    await expect(h1).toHaveCSS('font-size', '58px');
   });
 
   test('standfirst comes from front-matter summary', async ({ page }) => {
@@ -395,7 +396,7 @@ test.describe('prev / next', () => {
       };
     });
   });
-  for (const [name, url, side] of [['only Next', '/posts/cost-per-order-not-cost-per-month/', 'next'], ['only Previous', PLAIN, 'prev']]) {
+  for (const [name, url, side] of [['only Next', '/posts/every-dashboard-needs-a-question/', 'next'], ['only Previous', PLAIN, 'prev']]) {
     test(`an essay with ${name} keeps that card half the row, on its own side`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(url);
@@ -418,7 +419,7 @@ test.describe('prev / next', () => {
 
   test('on a phone a lone card spans the row, its text to the left, as the stacked pair does', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/posts/cost-per-order-not-cost-per-month/');
+    await page.goto('/posts/every-dashboard-needs-a-question/');
     // a short title: the demo's fills a phone's row whatever the card's sizing, and would hide a card that
     // shrank to its content (Next's auto margin, left on in the stacked layout, does that)
     await page.locator('.post-nav-next .post-nav-title').evaluate((t) => { t.textContent = 'Short'; });

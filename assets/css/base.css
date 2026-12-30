@@ -54,7 +54,7 @@ p  { font: var(--text-body); font-family: var(--font-body); color: var(--text-2)
 .hl-box { background: var(--accent); padding: 0 8px 3px; border-radius: 6px; color: oklch(from var(--accent) calc(l - 0.6) c h); }
 
 /* ── Pill (primitive) — every pill-shaped label: tag pills, timeline tags,
-   subtags, the /tags/ index, topic pills, the 404 suggestions. Each variant's
+   the /tags/ index, topic pills, the 404 suggestions. Each variant's
    own class adds only its size, tone, display and any special hover. ── */
 .pill {
   font-family: var(--font-mono);
@@ -80,12 +80,6 @@ a.pill:hover { color: var(--text-1); border-color: rgba(var(--tint-rgb), 0.4); }
 
 /* ── Cards ───────────────────────────────────────────────────── */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--card-pad); }
-.card-dark {
-  background: var(--grain), var(--surface-dark);
-  background-blend-mode: overlay, normal;
-  border-radius: var(--radius-xl);
-  color: var(--dark-text-1);
-}
 
 /* ── Buttons ─────────────────────────────────────────────────── */
 /* A literal cream rgba(244,239,228,…) on .btn-ghost and a warm rgba(112,103,86,0.3)
@@ -120,5 +114,5 @@ a.pill:hover { color: var(--text-1); border-color: rgba(var(--tint-rgb), 0.4); }
 /* ── Phones: the standfirst steps down with the display type, as the
    essay's does (single.css) ── */
 @media (max-width: 600px) {
-  .standfirst { font-size: 18px; line-height: 1.5; }
+  .standfirst { font-size: 21px; line-height: 1.36; }
 }

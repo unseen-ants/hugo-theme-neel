@@ -1,0 +1,291 @@
+/* ════════════════════════════════════════════════════════════════
+   Neel — the homepage on the Neel skin: indigo sky above, terracotta
+   below, the newest writing lightest and the oldest darkest. (The Taj
+   homepage is home.css.) Colours are the --sky, --tile-N and --home-*
+   tokens in skins.css, where the page's three looks are chosen; type is
+   Eczar for the line, Yrsa for the name and the titles, and Anek Latin for the rest.
+
+   The page runs to the screen's edges, and its text keeps --home-x from
+   them: 72px at 1440, 20px on a phone.
+   ════════════════════════════════════════════════════════════════ */
+body[data-skin="neel"][data-kind="home"] {
+  --home-x: clamp(20px, 5vw, 72px);
+  --bar-height: 74px; /* the header, its space above included */
+}
+body[data-skin="neel"][data-kind="home"] .page { max-width: none; }
+/* no fade on arrival, as other pages have: the light sky would flash up out of the dark page */
+body[data-skin="neel"][data-kind="home"] .main-content { animation: none; }
+
+/* ── The header, on the sky ────────────────────────────────────── */
+body[data-skin="neel"][data-kind="home"] .site-header {
+  --nav-ground:  transparent; /* the sky is painted once, under the header too: .home-sky, below */
+  --nav-ink:     var(--sky-ink);
+  --nav-current: var(--sky-ink);
+  --menu-ground: var(--home-navy);
+  --menu-ink:    var(--home-cream);
+  --menu-rule:   var(--home-rule);
+  position: static;
+  padding: 30px var(--home-x) 0;
+}
+body[data-skin="neel"][data-kind="home"] .nav-editorial-bar { min-height: calc(var(--bar-height) - 30px); padding-bottom: 2px; border: 0; }
+body[data-skin="neel"][data-kind="home"] :is(.nav-editorial-links a, .nav-icon):hover { opacity: 0.75; }
+body[data-skin="neel"][data-kind="home"] .nav-mobile-menu a:is(:hover, .active) { color: inherit; }
+body[data-skin="neel"][data-kind="home"] .nav-intro--below {
+  padding: 6px var(--home-x) 0;
+  color: var(--sky-ink);
+}
+/* the terracotta ring is faint on the light sky and tiles, so here a ring is the text's own ink */
+body[data-skin="neel"][data-kind="home"] :focus-visible { outline-color: currentColor; }
+
+/* ── The sky ───────────────────────────────────────────────────── */
+/* As tall as the screen less the strip and enough of the tiles to read every title. */
+.home-sky {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 240px - var(--bar-height));
+  min-height: calc(100svh - 240px - var(--bar-height));
+  padding: clamp(20px, 8vh, 110px) var(--home-x) 56px; /* the line stands high, with the room below it */
+  color: var(--sky-ink);
+}
+/* The header, the intro under it and this section stand on one sky, painted once: the colour, then
+   a faint cloth grain. Both start far above the page's top, where nothing can scroll, so a header
+   of any height is on them, and lie behind all the text. */
+body[data-skin="neel"][data-kind="home"] .page { isolation: isolate; }
+.home-sky::before, .home-sky::after { content: ''; position: absolute; inset: -100rem 0 0; z-index: -1; pointer-events: none; }
+.home-sky::before { background: var(--sky); }
+.home-sky::after { background: var(--sky-grain) center bottom; mix-blend-mode: multiply; opacity: 0.5; }
+@media (prefers-color-scheme: dark) { .home-sky::after { display: none; } } /* dark threads vanish on the dark sky, so it is plain */
+/* 80px on a 1440 × 900 screen. It follows the height too, so on a short laptop screen the
+   line gives way and the tiles' titles still show. */
+.home-line {
+  max-width: 14.5em;
+  font: 600 clamp(46px, min(5.56vw, 8.9vh), 93px)/1 'Eczar', var(--font-display);
+  letter-spacing: -0.012em;
+  color: inherit;
+  text-wrap: wrap;
+}
+.home-source {
+  margin-top: clamp(24px, 5.33vh, 56px);
+  font: 500 20px/1.45 var(--font-body);
+  color: inherit;
+}
+/* the page's one underline */
+.home-source a { color: inherit; font-weight: 700; text-decoration: none; border-bottom: 3px solid var(--home-line); }
+
+/* ── The lattice strip and its piece ───────────────────────────── */
+.home-strip {
+  --strip: 44px;
+  --piece: 80px;
+  position: relative;
+  flex: none;
+  height: var(--strip);
+  background: var(--home-navy) var(--lattice) left center / var(--strip) var(--strip) repeat-x;
+}
+.home-piece {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: var(--home-x);
+  top: 50%;
+  width: var(--piece);
+  height: auto;
+  transform: translateY(-50%);
+}
+
+/* ── The tiles ─────────────────────────────────────────────────── */
+.home-tiles { --last: max(196px, 14.9vw); display: flex; gap: 3px; background: var(--home-navy); font-family: var(--font-body); }
+.home-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: var(--share, var(--own, 1)) 1 0;
+  min-width: 0;
+  height: 268px;
+  padding: 24px 24px 20px;
+  background: var(--tile);
+  color: var(--tile-ink);
+}
+/* width and colour go with the place in the row, never with the essay */
+.home-tile--1 { --own: 1.5;  --tile: var(--tile-1); --tile-ink: var(--tile-1-ink); padding-inline-start: var(--home-x); }
+.home-tile--2 { --own: 0.95; --tile: var(--tile-2); --tile-ink: var(--tile-2-ink); }
+.home-tile--3 { --own: 1.25; --tile: var(--tile-3); --tile-ink: var(--tile-3-ink); }
+.home-tile--4 { --own: 0.9;  --tile: var(--tile-4); --tile-ink: var(--home-cream); }
+.home-tile--5 { --own: 1.15; --tile: var(--tile-5); --tile-ink: var(--home-cream); }
+/* the last tile keeps one width, whichever other is open; open itself, it takes the room that one would */
+.home-tile--more { --tile: var(--tile-6); --tile-ink: var(--home-cream); flex: var(--grow, 0) 0 var(--last); padding-inline-end: 16px; }
+
+.home-tile p { font-family: inherit; color: inherit; }
+.home-tile-top { font-size: 14px; font-weight: 500; line-height: 1.45; }
+.home-tile-top b { font-weight: 700; }
+.home-tile-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5; /* what the tile's height holds */
+  overflow: hidden;
+  flex: none;
+  margin-top: 6px;
+  font: 600 31px/1.05 var(--font-display);
+  letter-spacing: 0;
+  color: inherit;
+}
+.home-tile-title a { color: inherit; text-decoration: none; }
+.home-tile-title a::after { content: ''; position: absolute; inset: 0; } /* the whole tile is the link */
+.home-tile-title a:focus-visible { outline: none; } /* the tile wears the ring, below */
+.home-tile:has(a:focus-visible) { outline: 3px solid var(--tile-ink); outline-offset: -8px; }
+.home-tile-summary { margin-top: 10px; font-size: 17px; font-weight: 400; line-height: 1.35; }
+.home-tile-foot { margin-top: auto; font-size: 15px; font-weight: 500; line-height: 1.45; white-space: nowrap; }
+.home-tile--more .home-tile-title { margin-top: 20px; }
+
+/* ── The topics row ────────────────────────────────────────────── */
+.home-topics {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 40px;
+  padding: 22px var(--home-x);
+  background: var(--home-navy);
+  color: var(--home-cream);
+  font: 700 18px/1.45 var(--font-body);
+}
+.home-topics ul { display: flex; flex-wrap: wrap; row-gap: 8px; list-style: none; margin: 0; padding: 0; }
+.home-topics a { color: inherit; text-decoration: none; transition: opacity var(--transition-fast); }
+.home-topics a:hover { opacity: 0.75; }
+.home-topics-list { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.home-topics-list p { flex: none; font: 500 16px/1.45 var(--font-body); color: inherit; }
+.home-topics-list li { border-inline-start: 1.4px solid var(--home-divider); }
+.home-topics-list a { display: block; padding: 7px 18px; }
+.home-contact { flex: none; margin-inline-start: auto; }
+.home-contact li + li::before { content: '·'; margin-inline: 10px; }
+.home-contact-stack { display: none; }
+
+/* ── The note ──────────────────────────────────────────────────── */
+.home-note {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 40px;
+  padding: 44px var(--home-x) 52px;
+  border-top: 1px solid var(--home-rule);
+  background: var(--home-navy);
+  color: var(--home-cream);
+}
+.home-note-title { font: 600 26px/1.1 var(--font-display); letter-spacing: 0; color: inherit; text-wrap: wrap; }
+.home-note-body { max-width: 1000px; }
+.home-note-body p { font: 400 17px/1.45 var(--font-body); color: inherit; }
+.home-note-body p + p { margin-top: 10px; }
+
+/* ── The row: a tile pointed at, or reached by the keyboard, widens and shows its summary ── */
+@media (min-width: 1100px) {
+  .home-tile-time, .home-tile-summary { display: none; }
+  /* While a tile is open the others are shut to --shut: the wide ones give up the room, and the
+     narrow ones hardly move. --all and --shuts are the sums of the row's --own and --shut, by how
+     many tiles it has, so the open one takes exactly what is left. A title is always set to the
+     width it has when shut, so that opening one tile never moves the words of another; it may run
+     into the tile's far padding, to 8px from its edge. The last tile has a width of its own, and
+     grows by the room that the others give up. */
+  .home-tiles { --all: 1.5; --shuts: 1.25; container-type: inline-size; }
+  .home-tiles:has(.home-tile--2) { --all: 2.45; --shuts: 2.13; }
+  .home-tiles:has(.home-tile--3) { --all: 3.7; --shuts: 3.11; }
+  .home-tiles:has(.home-tile--4) { --all: 4.6; --shuts: 3.99; }
+  .home-tiles:has(.home-tile--5) { --all: 5.75; --shuts: 4.92; }
+  .home-tile--1 { --shut: 1.25; }
+  .home-tile--2, .home-tile--4 { --shut: 0.88; }
+  .home-tile--3 { --shut: 0.98; }
+  .home-tile--5 { --shut: 0.93; }
+  .home-tiles:has(.is-open) .home-tile,
+  .home-tiles:not(.is-live):has(.home-tile:not(.home-tile--still) a:focus-visible) .home-tile { --share: var(--shut); }
+  .home-tile { --pad: 24px; padding-inline: var(--pad); }
+  .home-tile--1 { --lead: calc(var(--home-x) - var(--pad)); padding-inline-start: var(--home-x); }
+  .home-tile:not(.home-tile--more) .home-tile-title {
+    width: calc((100cqw - var(--last) - 15px) * var(--shut) / var(--all) - var(--pad) - 8px - var(--lead, 0px));
+  }
+  .home-tile-summary { -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; }
+  /* a topic too long for its tile is cut short, so the top line is never more than two */
+  .home-tile-topic { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  /* home-tiles.js opens a tile by a class, so that it can pace the change (.is-live is its row);
+     without it the tile opens by itself */
+  .home-tiles .home-tile.is-open,
+  .home-tiles:not(.is-live) .home-tile:not(.home-tile--still):has(a:focus-visible) { --share: calc(var(--all) - var(--shuts) + var(--shut)); --grow: calc(var(--all) - var(--shuts)); }
+  .home-tile.is-open .home-tile-summary,
+  .home-tiles:not(.is-live) .home-tile:has(a:focus-visible) .home-tile-summary { display: -webkit-box; }
+  .home-tiles .home-tile.is-open .home-tile-title,
+  .home-tiles:not(.is-live) .home-tile:has(a:focus-visible) .home-tile-title { width: auto; -webkit-line-clamp: 3; }
+  /* the last tile, with no essay to name, keeps its width: its arrow moves on */
+  .home-tile--still:has(a:focus-visible) { --on: 8px; }
+  @media (hover: hover) {
+    .home-tile--still:hover { --on: 8px; }
+    .home-tiles:not(.is-live):has(.home-tile:not(.home-tile--still):hover) .home-tile:not(:hover) { --share: var(--shut); }
+    .home-tiles:not(.is-live) .home-tile:not(.home-tile--still):hover { --share: calc(var(--all) - var(--shuts) + var(--shut)); --grow: calc(var(--all) - var(--shuts)); }
+    .home-tiles:not(.is-live) .home-tile:hover .home-tile-summary { display: -webkit-box; }
+    .home-tiles:not(.is-live) .home-tile:not(.home-tile--still):hover .home-tile-title { width: auto; -webkit-line-clamp: 3; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-tile-arrow { display: inline-block; transform: translateX(calc(var(--on, 0px) * var(--way, 1))); transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1); }
+    /* On the way each tile lies over the end of the one before it, which runs on beneath. The
+       gap between two tiles goes with the second. */
+    .home-tiles.is-moving { overflow-x: clip; } /* the last tile comes in from past the edge of the page */
+    .home-tiles.is-moving .home-tile { isolation: isolate; will-change: transform; }
+    .home-tiles.is-moving .home-tile + .home-tile { box-shadow: calc(-3px * var(--way, 1)) 0 0 var(--home-navy); }
+    .home-tiles.is-moving .home-tile::after { content: ''; position: absolute; z-index: -1; inset-block: 0; inset-inline: calc(100% - 1px) -13vw; background: var(--tile); }
+    .home-tiles:dir(rtl) { --way: -1; }
+    /* the words that home-tiles.js moves, in place of the text itself */
+    .home-tile.is-changing :is(.home-tile-title, .home-tile-summary) { opacity: 0; }
+    .home-tile-copy { position: absolute; pointer-events: none; }
+  }
+}
+/* narrower than the design's 1440 the type and the padding close up together, so the narrowest
+   tile still holds a nine-letter word whole while its neighbour is widened */
+@media (min-width: 1100px) and (max-width: 1439px) {
+  .home-tile { --pad: clamp(14px, 1.45vw, 20px); }
+  .home-tile-title { font-size: min(2.15vw, 31px); }
+}
+
+/* ── The stack: full-width tiles, the summary always shown ─────── */
+@media (max-width: 1099px) {
+  /* a tall tablet would leave a screenful of sky under the line, and here the tiles run past the fold anyway */
+  .home-sky { min-height: min(50vh, 480px); min-height: min(50svh, 480px); }
+  .home-tiles { flex-direction: column; }
+  .home-tile { display: block; height: auto; padding: 18px var(--home-x) 20px; }
+  .home-tile-top { font-size: 13px; line-height: 23px; }
+  .home-tile-title { margin-top: 5px; font-size: 27px; -webkit-line-clamp: none; }
+  .home-tile-summary { margin-top: 6px; font-size: 15px; }
+  .home-tile-foot { display: none; }
+  .home-tile--more { flex: none; } /* its width in the row would be a height here */
+  .home-tile--more .home-tile-title { margin-top: 0; }
+}
+
+/* ── Phones ────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  body[data-skin="neel"][data-kind="home"] { --bar-height: 54px; }
+  body[data-skin="neel"][data-kind="home"] .site-header { padding-top: 15px; }
+  body[data-skin="neel"][data-kind="home"] .nav-editorial-bar { min-height: 39px; padding-bottom: 1px; }
+  /* open, the panel pushes the page down: nothing here sticks for it to hang from */
+  body[data-skin="neel"][data-kind="home"] .nav-mobile-menu {
+    position: static;
+    max-height: none;
+    margin: 11px calc(-1 * var(--home-x)) 0;
+    padding: 4px var(--home-x) 8px;
+    border: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 600px) {
+  .home-sky { min-height: 0; padding-block: 56px 48px; } /* only as tall as its text, so the essays start high */
+  /* open, the menu takes its room from the sky first */
+  body[data-kind="home"]:has(.nav-mobile-menu.open) .home-sky { padding-block: 16px 30px; }
+  .home-line { font-size: 40px; line-height: 1.02; }
+  .home-source { margin-top: 26px; font-size: 16px; line-height: 1.35; }
+  .home-source a { border-bottom-width: 2px; }
+  .home-strip { --strip: 36px; --piece: 64px; }
+  .home-topics { display: block; padding-block: 20px; font-size: 17px; }
+  .home-topics ul { display: block; }
+  .home-topics-list { display: block; }
+  .home-topics-list p { margin-bottom: 6px; font-size: 14px; font-weight: 400; }
+  .home-topics li { border-inline-start: 0; border-top: 1px solid var(--home-rule); }
+  .home-topics li a { display: block; padding: 11px 0; }
+  .home-contact li + li::before { content: none; }
+  .home-contact-row { display: none; }
+  .home-contact-stack { display: block; }
+  .home-note { display: block; padding-block: 26px 34px; }
+  .home-note-title { font-size: 23px; margin-bottom: 8px; }
+  .home-note-body p { font-size: 15px; }
+}

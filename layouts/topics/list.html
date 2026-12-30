@@ -1,15 +1,35 @@
-{{- /* Topics index (/topics/, from content/topics/_index.md) — a card per topic
-       (topics.html: the tags essays list first, in topic order), the first one the
-       dark-grain featured card. Each card shows the topic's essay count and the
-       sub-groups that formed under it: the other tags on its essays that aren't
-       topics themselves, most-used first, each linking to its tag page with that
-       page's count (term-essays.html — essays only, like the pages they link to).
-       Nothing to curate — a new sub-group appears as soon as an essay under the
-       topic uses a new tag. */ -}}
+{{- /* Topics index (/topics/, from content/topics/_index.md) — every topic
+       (topics.html: the tags essays list first, in topic order) with its essay
+       count and the sub-groups that formed under it: the other tags on its essays
+       that aren't topics themselves, most-used first, each linking to its tag page
+       with that page's count (term-essays.html — essays only, like the pages they
+       link to). Nothing to curate — a new sub-group appears as soon as an essay
+       under the topic uses a new tag.
+
+       Drawn twice, as the essay's TOC is: above 600px a card a topic, all alike,
+       its sub-groups listed one a line (.topic-grid); on a phone a row a topic that
+       names its first sub-groups and opens, a native <details>, to list them all
+       under a link to the topic's page (.topic-rows). CSS shows one of the two. */ -}}
 {{ define "main" }}
 {{- $topics := partialCached "topics.html" . site.Language.Lang -}}
 {{- $topicURLs := slice -}}
 {{- range $topics.items }}{{ $topicURLs = $topicURLs | append .url }}{{ end -}}
+{{- $rows := slice -}}
+{{- range $t := $topics.items }}
+  {{- $subs := slice -}}
+  {{- $seen := $topicURLs -}}
+  {{- $own := partial "term-essays.html" $t.page -}}
+  {{- range $own -}}
+    {{- range .GetTerms "tags" -}}
+      {{- if not (in $seen .RelPermalink) -}}
+        {{- $seen = $seen | append .RelPermalink -}}
+        {{- $n := len (partial "term-essays.html" .) -}}
+        {{- $subs = $subs | append (dict "key" (printf "%07d %s" (sub 999999 $n) (lower .LinkTitle)) "page" . "n" $n) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $rows = $rows | append (dict "url" $t.url "title" $t.page.Title "n" (len $own) "subs" (sort $subs "key")) -}}
+{{- end -}}
 <div class="terms-wrap">
 
   <div class="terms-eyebrow">{{ i18n "browseByTopic" }}</div>
@@ -18,32 +38,44 @@
   <hr class="terms-divider">
 
   <div class="topic-grid">
-    {{- range $i, $t := $topics.items }}
-    {{- $subs := slice -}}
-    {{- $seen := $topicURLs -}}
-    {{- $own := partial "term-essays.html" $t.page -}}
-    {{- range $own -}}
-      {{- range .GetTerms "tags" -}}
-        {{- if not (in $seen .RelPermalink) -}}
-          {{- $seen = $seen | append .RelPermalink -}}
-          {{- $n := len (partial "term-essays.html" .) -}}
-          {{- $subs = $subs | append (dict "key" (printf "%07d %s" (sub 999999 $n) (lower .LinkTitle)) "page" . "n" $n) -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end }}
-    <div class="card topic-card{{ if eq $i 0 }} card-dark topic-card-dark{{ end }}">
+    {{- range $rows }}
+    <div class="card topic-card">
       <div class="topic-card-head">
-        <a href="{{ $t.url }}" class="topic-card-title">{{ $t.page.Title }}</a>
-        <span class="topic-card-count">{{ i18n "essayCount" (len $own) }}</span>
+        <a href="{{ .url }}" class="topic-card-title">{{ .title }}</a>
+        <span class="topic-card-count">{{ i18n "essayCount" .n }}</span>
       </div>
-      {{- with $subs }}
+      {{- with .subs }}
       <div class="topic-subtags">
-        {{- range sort . "key" }}
-        <a href="{{ .page.RelPermalink }}" class="pill subtag">{{ .page.LinkTitle }} <span class="subtag-count">{{ .n }}</span></a>
+        {{- range . }}
+        <a href="{{ .page.RelPermalink }}" class="subtag">{{ .page.LinkTitle }} <span class="subtag-count">{{ .n }}</span></a>
         {{- end }}
       </div>
       {{- end }}
     </div>
+    {{- end }}
+  </div>
+
+  <div class="topic-rows" data-pagefind-ignore>
+    {{- range $r := $rows }}
+    {{- with $r.subs }}
+    {{- $names := slice }}{{ range . }}{{ $names = $names | append .page.LinkTitle }}{{ end }}
+    {{- $peek := index $names 0 }}
+    {{- if eq (len $names) 2 }}{{ $peek = i18n "topicSubsTwo" (dict "A" (index $names 0) "B" (index $names 1)) }}
+    {{- else if gt (len $names) 2 }}{{ $peek = i18n "topicSubsMore" (dict "A" (index $names 0) "B" (index $names 1) "Count" (sub (len $names) 2)) }}{{ end }}
+    <details class="topic-row">
+      <summary class="topic-row-head"><span class="topic-row-text"><span class="topic-row-title">{{ $r.title }}</span><span class="topic-row-count">{{ i18n "essayCount" $r.n }}</span><span class="topic-row-peek">{{ $peek }}</span></span>{{ partialCached "icons/chevron.svg" "chevron" }}</summary>
+      <div class="topic-row-list">
+        <a href="{{ $r.url }}" class="topic-row-link topic-row-all">{{ i18n "topicAll" $r.n }} <span aria-hidden="true">→</span></a>
+        {{- range . }}
+        <a href="{{ .page.RelPermalink }}" class="topic-row-link">{{ .page.LinkTitle }} <span class="topic-row-link-count">{{ .n }}</span></a>
+        {{- end }}
+      </div>
+    </details>
+    {{- else }}
+    <div class="topic-row">
+      <a href="{{ $r.url }}" class="topic-row-head"><span class="topic-row-text"><span class="topic-row-title">{{ $r.title }}</span><span class="topic-row-count">{{ i18n "essayCount" $r.n }}</span></span><span class="topic-row-go" aria-hidden="true">→</span></a>
+    </div>
+    {{- end }}
     {{- end }}
   </div>
 

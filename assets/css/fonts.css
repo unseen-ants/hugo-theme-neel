@@ -2,11 +2,10 @@
        _partials/css.html so each woff2 resolves to a fingerprinted path.
        A face whose file is missing is a build error, not a silent fallback. */ -}}
 {{- $faces := slice
-  (dict "family" "Fraunces"       "style" "normal" "weight" "400" "file" "fonts/fraunces-400.woff2")
-  (dict "family" "Fraunces"       "style" "italic" "weight" "400" "file" "fonts/fraunces-italic-400.woff2")
-  (dict "family" "Inter Tight"    "style" "normal" "weight" "400" "file" "fonts/inter-tight-400.woff2")
-  (dict "family" "Inter Tight"    "style" "normal" "weight" "500" "file" "fonts/inter-tight-500.woff2")
-  (dict "family" "Inter Tight"    "style" "normal" "weight" "600" "file" "fonts/inter-tight-600.woff2")
+  (dict "family" "Yrsa"           "style" "normal" "weight" "300 700" "file" "fonts/yrsa-variable.woff2")
+  (dict "family" "Yrsa"           "style" "italic" "weight" "300 700" "file" "fonts/yrsa-italic-variable.woff2")
+  (dict "family" "Anek Latin"     "style" "normal" "weight" "100 800" "file" "fonts/anek-latin-variable.woff2")
+  (dict "family" "Eczar"          "style" "normal" "weight" "400 800" "file" "fonts/eczar-variable.woff2")
   (dict "family" "JetBrains Mono" "style" "normal" "weight" "400" "file" "fonts/jetbrains-mono-400.woff2")
   (dict "family" "JetBrains Mono" "style" "normal" "weight" "500" "file" "fonts/jetbrains-mono-500.woff2")
 -}}

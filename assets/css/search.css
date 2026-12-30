@@ -9,7 +9,7 @@
 
 /* the page sits in the .doc column (base.css); its title is an <h1> */
 .search-head { margin-bottom: 28px; }
-.search-title { font-size: 52px; line-height: 1.06; }
+.search-title { font-size: 60px; line-height: 1.02; }
 .search-standfirst { margin: 16px 0 0; max-width: 44ch; }
 .search-noscript { color: var(--text-3); margin-top: 20px; }
 
@@ -35,11 +35,12 @@
 .search-ui .pagefind-ui__search-input::placeholder { color: var(--text-4); }
 .search-ui .pagefind-ui__search-input:focus { border-color: var(--accent); outline: none; }
 .search-ui .pagefind-ui__search-clear { color: var(--text-3); background: transparent; }
-/* Result titles — Fraunces italic, accent on hover */
+/* Result titles — display italic, accent on hover */
 .search-ui .pagefind-ui__result-title,
 .search-ui .pagefind-ui__result-title a {
   font-family: var(--font-display);
   font-style: italic;
+  font-size: 22px;
   font-weight: 400;
   color: var(--text-1);
   text-decoration: none;
@@ -61,5 +62,5 @@
 .search-ui .pagefind-ui__result-tags { color: var(--text-3); }
 
 @media (max-width: 600px) {
-  .search-title { font-size: 40px; }
+  .search-title { font-size: 46px; }
 }

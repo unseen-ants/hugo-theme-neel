@@ -71,15 +71,15 @@
 .njw-entry-title {
   font-family: var(--font-display);
   font-style: italic;
-  line-height: 1.12;
+  line-height: 1.04;
   letter-spacing: -0.018em;
   font-weight: 400;
   color: var(--text-1);
   margin-bottom: 7px;
 }
-.njw-title-lg { font-size: 32px; }
-.njw-title-md { font-size: 24px; }
-.njw-title-sm { font-size: 20px; color: var(--text-2); }
+.njw-title-lg { font-size: 37px; }
+.njw-title-md { font-size: 28px; }
+.njw-title-sm { font-size: 23px; color: var(--text-2); }
 .njw-entry-note {
   font-family: var(--font-body);
   font-size: 14px;
@@ -117,8 +117,8 @@
 .njw-entry-quote {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 20px;
-  line-height: 1.4;
+  font-size: 23px;
+  line-height: 1.28;
   letter-spacing: -0.01em;
   color: var(--text-2);
   margin-bottom: 8px;
@@ -180,9 +180,9 @@ body[data-skin="taj"] .njw-wrap::after {
 @media (max-width: 600px) {
   .njw-entry { grid-template-columns: 56px minmax(0, 1fr); gap: 0 20px; }
   .njw-entry-cat { margin-right: -20px; }   /* the narrower gap */
-  .njw-title-lg { font-size: 26px; }
-  .njw-title-md { font-size: 20px; }
-  .njw-title-sm { font-size: 17px; }
+  .njw-title-lg { font-size: 30px; }
+  .njw-title-md { font-size: 23px; }
+  .njw-title-sm { font-size: 20px; }
   .njw-run-num  { font-size: 20px; }
   .njw-doc-head { flex-direction: column; align-items: flex-start; gap: 12px; }
 }

@@ -1,0 +1,15 @@
+{{- /* note.html — the note at the foot of the Neel homepage: a heading and a paragraph or
+       more, from the home page's `rationale:` front matter, the same block the Taj homepage's
+       colophon reads (rationale.html). Always open. Left out without a `body`. */ -}}
+{{- with .Params.rationale }}
+{{- if .body }}
+<section class="home-note">
+  <h2 class="home-note-title">{{ .label | default "Colophon" }}</h2>
+  <div class="home-note-body">
+    {{- range (cond (reflect.IsSlice .body) .body (slice .body)) }}
+    <p>{{ . }}</p>
+    {{- end }}
+  </div>
+</section>
+{{- end }}
+{{- end }}

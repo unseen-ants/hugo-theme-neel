@@ -2,7 +2,6 @@
 # (or a regional English such as en-gb) copies this file to its own i18n/<lang>.toml and
 # translates it: Hugo never falls back to English, so without one every label is empty
 # and the build warns (head.html). README → Languages.
-subscribe   = "Subscribe"
 menu        = "Menu"
 minRead     = "min read"
 pinned      = "Pinned"
@@ -33,6 +32,12 @@ calloutCaution   = "Caution"
 copyCode    = "Copy code"
 codeCopied  = "Copied"
 copyFailed  = "Couldn't copy"
+# The homepage on the Neel skin: "From <essay title>, 6 min"; the last tile, and what it says under that as it
+# opens, "Next: <the next essay's title>"; and the topics' label.
+leadFrom    = "From"
+allEssaysArrow = "All essays →"
+nextEssay   = "Next: {{ .Title }}"
+essaysOn    = "Essays on"
 readArrow   = "Read →"
 taggedWith  = "Tagged"
 allEssays   = "← All essays"
@@ -52,6 +57,12 @@ website     = "Website"
 browseByTopic = "Browse by topic"
 topic         = "Topic"
 allTopicsBack = "← All topics"
+# A topic's row on a phone (topics/list.html) names its sub-groups: one or two in full, more as the
+# first two and how many others ("Culture, Hiring and 2 more"). It opens to list them all under a link
+# to the topic's page: i18n "topicAll" N → "Its one essay" / "All N essays".
+topicSubsTwo  = "{{ .A }} and {{ .B }}"
+topicSubsMore = "{{ .A }}, {{ .B }} and {{ .Count }} more"
+topicAll      = { one = "Its one essay", other = "All {{ .Count }} essays" }
 
 # Essay single
 home          = "Home"

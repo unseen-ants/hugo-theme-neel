@@ -3,15 +3,17 @@ const { test, expect } = require('@playwright/test');
 // Feeds list essays only (layouts/rss.xml, Hugo's own template with its page lists swapped
 // for the theme's). The feed the nav's Subscribe links to is the home page's; Hugo's own listed
 // every regular page of the site, so the exampleSite's carried About, Now, Colophon, Contact
-// and Search beside its five essays, the last two dated 1 Jan 0001. The configurations the
+// and Search beside its essays, the last two dated 1 Jan 0001. The configurations the
 // exampleSite can't reach (a tagged About page, a nested section, a dateless essay) are
 // fixture-sites.spec.js's.
 const ESSAYS = [ // newest first, as the homepage lists them
   'your-calendar-is-your-strategy',
+  'say-no-in-writing',
   'split-your-state-by-blast-radius',
   'rehearse-the-key-rotation',
   'the-error-message-is-the-interface',
   'cost-per-order-not-cost-per-month',
+  'every-dashboard-needs-a-question',
 ].map((slug) => `/posts/${slug}/`);
 const NOT_ESSAYS = ['about', 'now', 'colophon', 'contact', 'search'].map((slug) => `/${slug}/`);
 
@@ -26,7 +28,7 @@ async function feed(request, url) {
 }
 
 test.describe('feeds list essays only', () => {
-  test('the home feed holds the five essays, newest first, and none of the other pages', async ({ request }) => {
+  test('the home feed holds the seven essays, newest first, and none of the other pages', async ({ request }) => {
     const { xml, links } = await feed(request, '/index.xml');
     expect(links).toEqual(ESSAYS);
     for (const other of NOT_ESSAYS) expect(links, `${other} is not an essay`).not.toContain(other);
@@ -36,16 +38,19 @@ test.describe('feeds list essays only', () => {
     expect(xml).toContain('<lastBuildDate>Mon, 10 Feb 2025 00:00:00 +0000</lastBuildDate>');
   });
 
-  test("the nav's Subscribe link, the footer's RSS link and the page's alternate all point at it", async ({ page }) => {
+  test("the homepage's RSS link, the footer's and the page's alternate all point at it", async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.nav-editorial-cta')).toHaveAttribute('href', '/index.xml');
-    await expect(page.locator('.nav-mobile-menu a.cta')).toHaveAttribute('href', '/index.xml');
-    await expect(page.locator('.site-footer a', { hasText: 'RSS' })).toHaveAttribute('href', '/index.xml');
+    // written for the row and for the phone's list, and only one of them shown
+    const rss = page.locator('.home-contact a:visible', { hasText: 'RSS' });
+    await expect(rss).toHaveCount(1);
+    await expect(rss).toHaveAttribute('href', '/index.xml');
     const alternate = await page.locator('link[rel="alternate"][type="application/rss+xml"]').getAttribute('href');
     expect(new URL(alternate).pathname).toBe('/index.xml');
     // …and what that link serves is the essays
-    const { links } = await feed(page.request, await page.locator('.nav-editorial-cta').getAttribute('href'));
+    const { links } = await feed(page.request, await rss.getAttribute('href'));
     expect(links).toEqual(ESSAYS);
+    await page.goto('/posts/');
+    await expect(page.locator('.site-footer a', { hasText: 'RSS' })).toHaveAttribute('href', '/index.xml');
   });
 
   test("a section's feed is unchanged: its essays", async ({ request }) => {
@@ -53,7 +58,7 @@ test.describe('feeds list essays only', () => {
   });
 
   test("a tag's, a series' and an author's feed list their essays", async ({ request }) => {
-    expect((await feed(request, '/tags/platform/index.xml')).links).toEqual(['/posts/the-error-message-is-the-interface/']);
+    expect((await feed(request, '/tags/platform/index.xml')).links).toEqual(['/posts/the-error-message-is-the-interface/', '/posts/every-dashboard-needs-a-question/']);
     expect((await feed(request, '/series/field-notes/index.xml')).links).toEqual([
       '/posts/your-calendar-is-your-strategy/',
       '/posts/rehearse-the-key-rotation/',
@@ -64,7 +69,7 @@ test.describe('feeds list essays only', () => {
 
   test("a taxonomy's feed is unchanged: its terms", async ({ request }) => {
     const { links } = await feed(request, '/tags/index.xml');
-    expect(links).toHaveLength(10);
+    expect(links).toHaveLength(12);
     for (const link of links) expect(link).toMatch(/^\/tags\/[a-z-]+\/$/);
   });
 });

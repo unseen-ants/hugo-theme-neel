@@ -58,7 +58,7 @@ test.describe('404', () => {
     expect(luma(await toRGB(page, fg))).toBeLessThan(luma(await toRGB(page, bg)) - 40);
   });
 
-  test('headline is the page\'s single h1, Fraunces italic, not roman', async ({ page }) => {
+  test('headline is the page\'s single h1, Yrsa italic, not roman', async ({ page }) => {
     const h2 = page.locator('.error-h2');
     await expect(h2).toBeVisible();
     // Every other page in the theme has exactly one h1; an error page is no
@@ -70,7 +70,7 @@ test.describe('404', () => {
       return { style: s.fontStyle, family: s.fontFamily };
     });
     expect(cs.style).toBe('italic');
-    expect(cs.family.toLowerCase()).toContain('fraunces');
+    expect(cs.family.toLowerCase()).toContain('yrsa');
   });
 
   test('CTA pair is ghost + text', async ({ page }) => {
@@ -163,4 +163,16 @@ test.describe('404', () => {
     await expect(page.locator('.error-actions a.btn-ghost')).toBeVisible();
     await expect(page.locator('.error-suggest-link').first()).toBeVisible();
   });
+});
+
+test('on a phone the numerals keep clear of the header\'s line about the author', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the page rises into place as it arrives: measure it at rest
+  for (const [width, height] of [[320, 568], [390, 844], [768, 600]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/404.html');
+    await page.evaluate(() => document.fonts.ready);
+    const intro = await page.locator('.nav-intro--below').boundingBox();
+    const box = await page.locator('.error-code .hl-box').boundingBox();
+    expect(box.y - (intro.y + intro.height), `${width}×${height}`).toBeGreaterThanOrEqual(25); // 31, 31 and 27 at rest; 7 at 320 without the room kept for it
+  }
 });

@@ -16,10 +16,9 @@ test.describe("a topic's page is its tag page (/tags/platform/)", () => {
     await expect(page.locator('.list-desc')).toContainText(/internal platforms/i);
   });
 
-  test('lists the essays carrying the tag (1 here)', async ({ page }) => {
+  test('lists the essays carrying the tag (2 here), newest first', async ({ page }) => {
     const titles = page.locator('.timeline-item .essay-title');
-    await expect(titles).toHaveCount(1);
-    await expect(titles.first()).toHaveText(/The Error Message Is the Interface/);
+    await expect(titles).toHaveText([/The Error Message Is the Interface/, /Every Dashboard Needs a Question/]);
   });
 
   test('back-link points to /topics/', async ({ page }) => {
@@ -32,7 +31,7 @@ test.describe("a topic's page is its tag page (/tags/platform/)", () => {
     const current = page.locator('.sidebar a.sidebar-filter[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toContainText('Platform');
-    await expect(current.locator('.count')).toHaveText('1');
+    await expect(current.locator('.count')).toHaveText('2');
     await expect(page.locator('.sidebar a.sidebar-filter', { hasText: /^All/ })).toHaveAttribute('href', /\/posts\/$/);
   });
 

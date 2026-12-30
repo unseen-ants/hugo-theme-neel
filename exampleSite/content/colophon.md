@@ -23,7 +23,7 @@ page wears whichever palette it's assigned, no essay chrome required.
 
 ## Built with
 
-Hugo, self-hosted fonts (Fraunces, Inter Tight, JetBrains Mono), and a hand-written
+Hugo, self-hosted fonts (Yrsa, Anek Latin, Eczar, JetBrains Mono), and a hand-written
 CSS design system. No client-side frameworks, no web fonts from a CDN, no trackers by
 default.
 

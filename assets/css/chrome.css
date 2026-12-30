@@ -8,7 +8,7 @@
 /* ── Page wrapper ─────────────────────────────────────────────── */
 .page { max-width: 1440px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: transparent; }
 
-/* ── Sticky nav header ────────────────────────────────────────── */
+/* ── The header (one for every page) ──────────────────────────── */
 /* Anchor jumps (the TOC, footnotes) land below the sticky header, at the
    sticky TOC's own offset — without it a heading lands under the 64px bar. */
 html {
@@ -16,104 +16,92 @@ html {
   --sticky-offset: calc(var(--header-height) + 24px);
   scroll-padding-top: var(--sticky-offset);
 }
+/* On an inner page the bar sits on the page's own ground and sticks. The Neel
+   homepage puts it on its sky, where it scrolls away: home-neel.css sets these
+   variables, and the spacing, for that page. */
 .site-header {
-  /* the nav hugs the top of the page: no padding above it */
+  --nav-ground:  var(--bg);
+  --nav-ink:     var(--text-1);
+  --nav-current: var(--code-inline); /* a hovered or current word: AA on either skin's ground */
+  /* the phone's open menu */
+  --menu-ground: var(--bg);
+  --menu-ink:    var(--text-1);
+  --menu-rule:   var(--border-strong);
   padding: 0 var(--page-x);
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--bg);
+  background: var(--nav-ground);
+  color: var(--nav-ink);
+  font-family: var(--font-body);
 }
-
-/* ── Editorial nav (shared across all pages) ──────────────────── */
 .nav-editorial-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--header-height);
+  gap: 28px;
+  min-height: var(--header-height);
   border-bottom: 1px solid var(--border-strong);
-  background: var(--bg);
 }
-.nav-editorial-right { display: flex; align-items: center; gap: 28px; }
+/* the intro sits beside the name, and drops under it when the row has no room */
+.nav-id { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
 .nav-editorial-brand {
-  display: inline-flex;
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  align-items: center;
-  gap: 10px;
-  font-size: 19px;
-  font-weight: 400;
-  color: var(--text-1);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: inherit;
   text-decoration: none;
-  letter-spacing: -0.01em;
 }
-.brand-mark { width: 28px; flex: none; color: var(--accent); }
+.nav-intro { font: 500 16px/1.3 var(--font-body); color: inherit; text-wrap: balance; }
+.nav-intro--below { display: none; }
+.nav-editorial-right { flex: none; display: flex; align-items: center; gap: 28px; }
 .nav-editorial-links {
   display: flex; align-items: center; gap: 28px;
   list-style: none; margin: 0; padding: 0;
 }
-.nav-editorial-links a, .nav-editorial-cta {
-  position: relative;
+.nav-editorial-links a {
   display: inline-block;
-  padding: 10px 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
   white-space: nowrap;
-  color: var(--text-3);
+  color: inherit;
   text-decoration: none;
   transition: color var(--transition-fast);
 }
-.nav-editorial-cta:hover,
-.nav-editorial-links a:hover,
-.nav-editorial-links a.active { color: var(--text-1); }
-/* Keep ::before free for the expanded touch target. */
-.nav-editorial-links a::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 4px;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transition: transform var(--transition);
-}
-.nav-editorial-links a:is(.active, :hover, :focus-visible)::after { transform: scaleX(1); }
-/* The link opens the RSS feed. Keep the accent on the glyph alone. */
-.nav-editorial-cta::after, .nav-mobile-menu a.cta::after {
-  content: '';
-  display: inline-block;
-  vertical-align: -0.12em;
-  width: 1.15em;
-  height: 1.15em;
-  margin-inline-start: 0.55em;
-  background: var(--accent);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='3' cy='13' r='1.6'/%3E%3Cpath d='M2 7a7 7 0 0 1 7 7M2 2a12 12 0 0 1 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
-}
+.nav-icon { display: flex; flex: none; color: inherit; text-decoration: none; transition: color var(--transition-fast); }
+.nav-icon--email + .nav-icon { margin-inline-start: -10px; }
+.nav-icon--search { display: none; } /* the menu's word stands for it above 768px */
+:is(.nav-editorial-links a, .nav-icon):is(:hover, .active) { color: var(--nav-current); }
 
-/* ── Mobile nav — hamburger + dropdown ────────────────────────── */
+/* ── The phone's menu: a button and the panel it opens ────────── */
 .nav-burger {
   display: none;
   flex-shrink: 0;
   width: 38px; height: 38px;
+  margin-inline: -8px; /* the bars, not the button's box, keep the gap and end on the page margin */
   flex-direction: column;
   align-items: center; justify-content: center;
   gap: 4px;
   background: transparent;
   border: none;
+  color: inherit;
   cursor: pointer;
   padding: 0;
 }
 .nav-burger span {
   display: block;
-  width: 18px; height: 1.5px;
-  background: var(--text-2);
+  width: 20px; height: 2px;
+  border-radius: 1px;
+  background: currentColor;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
-.nav-burger.open span:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+.nav-burger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .nav-burger.open span:nth-child(2) { opacity: 0; }
-.nav-burger.open span:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
+.nav-burger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 .nav-mobile-menu {
   display: none;
@@ -123,29 +111,28 @@ html {
   max-height: calc(100dvh - var(--header-height));
   scroll-padding-block: 6px; /* keep the keyboard focus ring inside the scroll area */
   overflow-y: auto;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border-strong);
+  background: var(--menu-ground);
+  color: var(--menu-ink);
+  border-bottom: 1px solid var(--menu-rule);
   box-shadow: var(--shadow-drop);
-  padding: 4px var(--page-x) 12px;
+  padding: 4px var(--page-x) 8px;
   z-index: 50;
 }
 .nav-mobile-menu.open { display: block; }
 .nav-mobile-menu a {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-3);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: inherit;
   text-decoration: none;
-  padding: 13px 2px;
-  border-bottom: 1px solid var(--border);
+  padding: 13px 0;
+  border-bottom: 1px solid var(--menu-rule);
   transition: color var(--transition-fast);
 }
 .nav-mobile-menu a:last-child { border-bottom: none; }
-.nav-mobile-menu a:hover,
-.nav-mobile-menu a.active { color: var(--text-1); }
-.nav-mobile-menu a.active { box-shadow: inset 2px 0 var(--accent); padding-left: 14px; }
+.nav-mobile-menu a:is(:hover, .active) { color: var(--nav-current); }
+.nav-mobile-menu a.active { border-inline-start: 2px solid var(--accent); padding-inline-start: 12px; }
 
 /* ── Section header ───────────────────────────────────────────── */
 .section-head {
@@ -191,11 +178,9 @@ a.tag-pill:hover { border-color: rgba(var(--tint-rgb), 0.45); background: rgba(v
 @media (prefers-reduced-motion: no-preference) {
   .nav-mobile-menu.open { animation: menuIn 180ms ease-out; }
   .main-content { animation: pageIn 0.25s ease; }
-  .nav-editorial-brand:hover .brand-mark { transform: rotate(45deg); }
-  .brand-mark { transition: transform 0.45s ease; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-editorial-links a::after, .nav-burger span { transition: none; }
+  .nav-burger span { transition: none; }
 }
 
 /* A fine underline follows the read cue without moving the link. */
@@ -226,8 +211,9 @@ a.tag-pill:hover { border-color: rgba(var(--tint-rgb), 0.45); background: rgba(v
 
 /* ── Motif band — .motif-strip: the skin's motif (meenakari
    on Neel, jade jali on Taj) as a 120px full-width band above the footer,
-   faded into the ground top and bottom. The homepage always ends with it,
-   after the "Why…" colophon. Other pages show it only where their skin's
+   faded into the ground top and bottom. Taj's homepage always ends with it,
+   after the "Why…" colophon (Neel's homepage ends with its own note, and
+   baseof.html leaves the band and the footer out). Other pages show it only where their skin's
    gutter texture shows nothing: ≤960px on both skins (the texture is
    desktop-only), and on Neel up to 1060px too — its mask (skins.css)
    is opaque out to calc(50% + 520px), so no meenakari shows until the page
@@ -252,8 +238,7 @@ a.tag-pill:hover { border-color: rgba(var(--tint-rgb), 0.45); background: rgba(v
 }
 /* Neel's band is the essay margin's inlay: the tile at
    the margin's 80/√2px under the same indigo wash, at the margin's outer 46%, so the
-   homepage's band and an essay's margin read as one treatment. Its top fade is 14px,
-   not 28px, so the lattice starts just under the colophon's pill. */
+   two read as one treatment. Its top fade is 14px, not 28px. */
 body[data-skin="neel"] .motif-strip {
   background-image:
     linear-gradient(to bottom,
@@ -325,13 +310,33 @@ body[data-kind="home"] .site-footer { margin-top: 0; border-top: none; }
 @media (max-width: 960px) {
   :root { --page-x: 24px; }
 }
-@media (min-width: 769px) and (max-width: 1024px) {
+/* between the phone and a full row the intro is under the name: both a size down, so the
+   two still fit the bar */
+@media (min-width: 769px) and (max-width: 1240px) {
   .nav-editorial-right, .nav-editorial-links { gap: 20px; }
+  .nav-editorial-brand { font-size: 26px; }
+  .nav-id .nav-intro { font-size: 13px; line-height: 1.2; }
+}
+@media (min-width: 769px) and (max-width: 860px) {
+  .nav-editorial-bar { gap: 20px; }
+  .nav-editorial-right, .nav-editorial-links { gap: 16px; }
 }
 @media (max-width: 768px) {
-  .nav-editorial-links { display: none; }
-  .nav-editorial-cta   { display: none; }
-  .nav-burger          { display: flex; }
+  .nav-editorial-bar { gap: 14px; }
+  .nav-editorial-brand { font-size: 24px; }
+  .nav-editorial-right { gap: 14px; }
+  .nav-icon svg { width: 22px; height: 22px; }
+  .nav-icon--email + .nav-icon { margin-inline-start: 0; }
+  .nav-editorial-links, .nav-icon--email, .nav-id .nav-intro { display: none; }
+  .nav-icon--search, .nav-burger { display: flex; }
+  .nav-intro--below { display: block; padding: 10px var(--page-x) 0; font-size: 14px; font-weight: 400; line-height: 1.45; text-wrap: wrap; }
+}
+/* without scripts the button can do nothing: the panel stands open under the bar instead, and the
+   header scrolls away with it, or the two would cover a small screen */
+@media (scripting: none) and (max-width: 768px) {
+  .site-header { position: static; }
+  .nav-burger { display: none; }
+  .nav-mobile-menu { display: block; position: static; max-height: none; padding-inline: 0; box-shadow: none; }
 }
 @media (min-width: 769px) {
   .nav-mobile-menu { display: none !important; }

@@ -50,12 +50,12 @@
 
 .article-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--gap); }
 
-.article-h1 { font-size: 50px; line-height: 1.12; margin: 0 0 30px; } /* an <h1>: base.css sets the face */
+.article-h1 { font-size: 58px; line-height: 1.04; margin: 0 0 30px; } /* an <h1>: base.css sets the face */
 .article-standfirst {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 25px;
   text-wrap: wrap;
-  line-height: 1.45;
+  line-height: 1.32;
   font-style: italic;
   color: var(--text-2);
   margin: 0 0 var(--gap);
@@ -348,21 +348,21 @@
 .ap-download svg { width: 14px; height: 14px; }
 
 /* ── Prose ──────────────────────────────────────────────────────────────── */
-.prose h2 { font-size: 28px; line-height: 1.2; margin: 52px 0 18px; } /* base.css's h2 sets the face */
-/* h3/h4 inherit Fraunces-roman size from base.css; prose just adds rhythm */
+.prose h2 { font-size: 32px; line-height: 1.1; margin: 52px 0 18px; } /* base.css's h2 sets the face */
+/* h3/h4 inherit the roman display size from base.css; prose just adds rhythm */
 .prose h3 { margin: 40px 0 16px; }
 .prose h4 { margin: 32px 0 12px; }
 /* First block sits flush under the header — no stacked dead space */
 .prose > :first-child { margin-top: 0; }
 .prose p {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.7;
   text-wrap: wrap;
   color: var(--text-2);
   margin-bottom: 22px;
 }
 .prose ol, .prose ul {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.7;
   text-wrap: wrap;
   color: var(--text-2);
@@ -376,8 +376,8 @@
   padding: 4px 24px;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 21px;
-  line-height: 1.4;
+  font-size: 24px;
+  line-height: 1.28;
   color: var(--text-2);
 }
 /* A quote's text would be bare, but markdown wraps it in <p>, which the element
@@ -574,7 +574,7 @@
 .series-nav-name {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 17px;
+  font-size: 20px;
   color: var(--text-1);
   text-decoration: none;
   transition: color var(--transition-fast);
@@ -599,8 +599,8 @@
 .series-nav-title {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 17px;
-  line-height: 1.35;
+  font-size: 20px;
+  line-height: 1.25;
   color: var(--text-2);
   text-decoration: none;
   transition: color var(--transition-fast);
@@ -651,11 +651,11 @@ a.series-nav-title:hover { color: var(--text-1); }
 }
 .post-nav-title {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 17px;
   font-style: italic;
   font-weight: 400;
   color: var(--text-1);
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
@@ -680,12 +680,12 @@ a.series-nav-title:hover { color: var(--text-1); }
   .article-breadcrumb { margin-bottom: 18px; flex-wrap: wrap; }
   .article-tags { margin-bottom: 14px; }
   .article-h1 {
-    font-size: 31px;
-    line-height: 1.14;
+    font-size: 36px;
+    line-height: 1.06;
     letter-spacing: -0.02em;
     margin: 0 0 22px;
   }
-  .article-standfirst { font-size: 18px; line-height: 1.5; margin-bottom: 22px; }
+  .article-standfirst { font-size: 21px; line-height: 1.36; margin-bottom: 22px; }
   .article-meta { padding-top: 14px; }
   /* The open Listen player takes a line of its own: below the date and the reading time, not
      beside "2 MIN READ ·", where its 220px minimum left the seek bar 0–48px at 360–390px. On its own line the bar is 89px

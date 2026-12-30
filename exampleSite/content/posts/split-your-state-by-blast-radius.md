@@ -2,7 +2,7 @@
 title: "Split Your State by Blast Radius"
 date: 2024-12-16
 draft: false
-featured: true
+featured: false
 summary: "One state file is convenient until a bad apply can reach everything in it, so draw the boundaries by what can go wrong, not by what looks tidy."
 tags: ["DevOps", "Infrastructure as Code"]
 ---
