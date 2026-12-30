@@ -867,8 +867,8 @@ Before version 2, the Neel homepage had a hero, an identity card and a list, as 
 
 ## Development
 
-The tests are Playwright specs that drive the example site. [`tests/README.md`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/tests/README.md) has the commands and what each spec covers. CI ([`.github/workflows/ci.yml`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/.github/workflows/ci.yml)) runs them on the oldest Hugo the theme supports and on the one the demo builds with. [`tests/readme.spec.js`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/tests/readme.spec.js) keeps the [Configuration reference](#configuration-reference) and the links in this file honest.
+The tests are Playwright specs that drive the example site. [`tests/README.md`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/tests/README.md) has the commands and what each spec covers. CI ([`.github/workflows/ci.yml`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/.github/workflows/ci.yml)) runs them on the oldest Hugo the theme supports, on the one the demo builds with, and on the newest there is. [`tests/readme.spec.js`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/tests/readme.spec.js) keeps the [Configuration reference](#configuration-reference) and the links in this file honest.
 
 ## Licence
 
-MIT (theme code), in [`LICENSE`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/LICENSE). Bundled fonts: SIL Open Font License 1.1.
+MIT (theme code), in [`LICENSE`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/LICENSE). The bundled fonts in `assets/fonts/` (Yrsa, Anek Latin, Eczar, JetBrains Mono) are licensed separately, under the SIL Open Font License 1.1: see [`assets/fonts/OFL-NOTICE.txt`](https://github.com/unseen-ants/hugo-theme-neel/blob/main/assets/fonts/OFL-NOTICE.txt).

@@ -56,11 +56,11 @@ body[data-skin="neel"][data-kind="home"] .page { isolation: isolate; }
 .home-sky::before { background: var(--sky); }
 .home-sky::after { background: var(--sky-grain) center bottom; mix-blend-mode: multiply; opacity: 0.5; }
 @media (prefers-color-scheme: dark) { .home-sky::after { display: none; } } /* dark threads vanish on the dark sky, so it is plain */
-/* 80px on a 1440 × 900 screen. It follows the height too, so on a short laptop screen the
+/* 72px on a 1440 × 900 screen. It follows the height too, so on a short laptop screen the
    line gives way and the tiles' titles still show. */
 .home-line {
   max-width: 14.5em;
-  font: 600 clamp(46px, min(5.56vw, 8.9vh), 93px)/1 'Eczar', var(--font-display);
+  font: 600 clamp(41.4px, min(5.004vw, 8.01vh), 83.7px)/1 'Eczar', var(--font-display);
   letter-spacing: -0.012em;
   color: inherit;
   text-wrap: wrap;
@@ -272,7 +272,7 @@ body[data-skin="neel"][data-kind="home"] .page { isolation: isolate; }
   .home-sky { min-height: 0; padding-block: 56px 48px; } /* only as tall as its text, so the essays start high */
   /* open, the menu takes its room from the sky first */
   body[data-kind="home"]:has(.nav-mobile-menu.open) .home-sky { padding-block: 16px 30px; }
-  .home-line { font-size: 40px; line-height: 1.02; }
+  .home-line { font-size: 36px; line-height: 1.02; }
   .home-source { margin-top: 26px; font-size: 16px; line-height: 1.35; }
   .home-source a { border-bottom-width: 2px; }
   .home-strip { --strip: 36px; --piece: 64px; }
@@ -288,4 +288,51 @@ body[data-skin="neel"][data-kind="home"] .page { isolation: isolate; }
   .home-note { display: block; padding-block: 26px 34px; }
   .home-note-title { font-size: 23px; margin-bottom: 8px; }
   .home-note-body p { font-size: 15px; }
+  /* The first screen ends inside the first tile: the second starts at the screen's foot, or below it where the
+     words are taller than the screen. The page is one grid down to the first tile (<main> and the tiles are
+     subgrids of it), and a box as tall as the screen spans it from the header to that tile: the sky is the one
+     row that stretches, so it takes what the header, the intro, the strip and the first tile leave, whatever
+     their sizes, and gives it up first when the menu opens. The box is 760px at most, so a very tall phone shows
+     the top of the second tile under a sky that would otherwise stand empty. With no second tile there is
+     nothing to hold off, and a browser without subgrid keeps the sky as tall as its text. */
+  @supports (grid-template-rows: subgrid) {
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr; /* the header, the intro, the sky; then each row as tall as it is */
+      align-content: start;
+    }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile)::before {
+      content: '';
+      grid-area: 1 / 1 / 6 / 2; /* the header, the intro, the sky, the strip and the first tile */
+      min-height: min(100vh, 760px);
+      min-height: min(100svh, 760px);
+      pointer-events: none;
+    }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) > .site-header { grid-area: 1 / 1; }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) > .nav-intro--below { grid-area: 2 / 1; }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) > .main-content {
+      grid-row: 3 / span 12; /* the sky, the strip, the tiles' seven rows, the topics and the note, with room over */
+      grid-column: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+    }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) .home-tiles {
+      grid-row: span 7; /* up to five tiles and the last, with one over */
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      row-gap: 0; /* an empty row over would have a gap of its own: the line between two tiles is a margin here */
+    }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) .home-tile + .home-tile { margin-top: 3px; }
+    /* a third of the room the sky gains goes above the line, two thirds under its source */
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) .home-sky {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto 2fr;
+    }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) .home-line { grid-row: 2; }
+    body[data-skin="neel"][data-kind="home"] .page:has(.home-tile + .home-tile) .home-source { grid-row: 3; }
+  }
 }

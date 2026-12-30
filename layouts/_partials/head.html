@@ -1,5 +1,5 @@
 {{- /* head.html — receives (dict "ctx" Page "themeColor" <the resolved skin's>
-       "neelHome" <whether this is the homepage on the Neel skin>).
+       "neelHome" <whether this is the homepage on the Neel skin> "skin" <the resolved skin, skin.html's>).
        SEO + Open Graph + Twitter + JSON-LD + self-hosted fonts + CSS bundle.
        Fully generic: all identity comes from site/page params, none hardcoded. */ -}}
 {{- $ctx := .ctx -}}
@@ -92,6 +92,17 @@
 <script>(function(){var h=new Date().getHours();if(h>=5&&h<10){document.documentElement.dataset.sky='morning';document.querySelector('meta[name="theme-color"]').content='#c9d6ec'}})()</script>
 {{- else }}
 <meta name="theme-color" content="{{ .themeColor }}">
+{{- end }}
+{{- /* The colours a page is in, said before any stylesheet loads, so that the browser paints its ground
+       dark from the start and an extension that darkens pages (Dark Reader) doesn't take a Neel page,
+       caught before its CSS, for a white one and darken it again. Neel's pages are dark. Its homepage
+       follows the device, light or dark, which Dark Reader doesn't take as a declaration, so it is
+       told to leave that page alone. A Taj page declares nothing. */}}
+{{- if .neelHome }}
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+{{- else if eq .skin "neel" }}
+<meta name="color-scheme" content="dark">
 {{- end }}
 
 {{- /* ── Open Graph ── */ -}}

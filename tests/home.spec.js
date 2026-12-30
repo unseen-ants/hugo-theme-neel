@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect, devices } = require('@playwright/test');
 
 // The homepage on the Neel skin: a sky with one line from the pinned essay, a strip of lattice, a
 // row of tiles (a stack below 1100px), the topics, and a note. (Taj's homepage is a design of its
@@ -189,11 +189,76 @@ async function pixels(page, clip) {
   }, png);
 }
 
+// On a phone the first screen ends inside the first tile: the sky takes the room the header, the intro, the strip and
+// the first tile leave on a screen up to 760px tall, a third of it over the line and two thirds under its source, so the
+// second tile starts at the screen's foot (or below it, where the words are taller than the screen; or at 763px on a
+// taller one, which shows its top). Chromium and WebKit have no URL bar here, so 100svh is the viewport's height.
+const PHONES = ['iPhone SE', 'iPhone 12 Mini', 'iPhone 13', 'iPhone 14 Pro Max', 'Pixel 5', 'Pixel 7', 'Galaxy S5', 'Galaxy S9+'];
+/** Where the first screen ends, and what the sky did with its room. */
+const firstScreen = (page) => page.evaluate(() => {
+  const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+  const tiles = document.querySelectorAll('.home-tile');
+  const intro = document.querySelector('.nav-intro--below');
+  const top = intro && intro.getClientRects().length ? r('.nav-intro--below').bottom : r('.site-header').bottom;
+  const source = document.querySelector('.home-source') ? r('.home-source').bottom : r('.home-line').bottom;
+  return {
+    screen: innerHeight,
+    above: r('.home-line').top - top - 56, // the room over the line, past the sky's own 56px
+    below: r('.home-strip').top - source - 48, // and under its source, past its own 48px
+    first: tiles[0].getBoundingClientRect().bottom,
+    second: tiles[1] ? tiles[1].getBoundingClientRect().top : null,
+    sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  };
+});
+/** The first tile ends on the screen's foot, 760px at most, unless the sky has no room to give; the second starts under it. */
+const holdsTheFold = (at, where) => {
+  const fold = Math.min(at.screen, 760);
+  expect(at.sideways, `${where}: the page scrolls sideways`).toBe(false);
+  if (at.above < 0.5 && at.below < 0.5) expect(at.first, `${where}: the words are taller than the first screen`).toBeGreaterThanOrEqual(fold - 0.5);
+  else expect(Math.abs(at.first - fold), `${where}: the first tile ends at ${at.first}, the fold at ${fold}`).toBeLessThan(1);
+  expect(at.second - at.first, `${where}: the 3px between the tiles`).toBeCloseTo(3, 0);
+  expect(Math.abs(at.below - 2 * at.above), `${where}: a third of the room over the line (${at.above} over, ${at.below} under)`).toBeLessThan(2);
+};
+
+test.describe('homepage — a phone\'s first screen', () => {
+  test('the first tile ends at the foot of the screen, on eight phones, light and dark @safari', async ({ browser }) => {
+    for (const name of PHONES) {
+      const { defaultBrowserType, ...device } = devices[name];
+      for (const colorScheme of ['light', 'dark']) {
+        const context = await browser.newContext({ ...device, colorScheme, baseURL: test.info().project.use.baseURL });
+        const page = await context.newPage();
+        await open(page);
+        const at = await firstScreen(page);
+        holdsTheFold(at, `${name}, ${colorScheme}`);
+        if (name === 'iPhone SE') expect(at.above + at.below, 'the SE: the line alone fills the screen, and the sky has no room over').toBeLessThan(1);
+        else expect(at.above, `${name}: the sky had room to give`).toBeGreaterThan(0.5);
+        if (name === 'Pixel 7') expect(at.second, 'the Pixel 7 is taller than 760px, so the second tile shows its top').toBeLessThan(at.screen - 60);
+        await context.close();
+      }
+    }
+  });
+
+  test('the open menu takes its room from the sky first @safari', async ({ page }) => {
+    for (const viewport of [{ width: 412, height: 839 }, { width: 390, height: 664 }, { width: 360, height: 640 }]) {
+      await page.setViewportSize(viewport);
+      await open(page);
+      const shut = await page.locator('.home-tile--1').evaluate((el) => el.getBoundingClientRect().top);
+      await page.locator('.nav-burger').click();
+      await expect(page.locator('.nav-mobile-menu.open')).toBeVisible();
+      const opened = await page.locator('.home-tile--1').evaluate((el) => el.getBoundingClientRect().top);
+      // where the sky would be with nothing to fill: as tall as its words, the menu over it
+      await page.addStyleTag({ content: '.page::before { min-height: 0 !important; }' });
+      const least = await page.locator('.home-tile--1').evaluate((el) => el.getBoundingClientRect().top);
+      expect(opened, `${viewport.width}×${viewport.height}: the tiles move only once the sky is down to its words`).toBeCloseTo(Math.max(shut, least), 0);
+    }
+  });
+});
+
 test.describe('homepage — the line and the grain of its sky', () => {
-  test('the line, and only the line, is Eczar, self-hosted: 80px in three rows at 1440, 40px on a phone', async ({ page }) => {
+  test('the line, and only the line, is Eczar, self-hosted: 72px in three rows at 1440, 36px on a phone', async ({ page }) => {
     const fonts = [];
     page.on('request', (r) => { if (r.resourceType() === 'font') fonts.push(r.url()); });
-    for (const [viewport, size, rows] of [[DESKTOP, 80, 3], [PHONE, 40, 5]]) {
+    for (const [viewport, size, rows] of [[DESKTOP, 72, 3], [PHONE, 36, 5]]) {
       await page.setViewportSize(viewport);
       await open(page);
       const line = await page.locator('.home-line').evaluate((el) => {
@@ -314,27 +379,13 @@ test.describe('homepage — the row of tiles', () => {
       return [above, y('.home-strip', 'top') - y('.home-source', 'bottom')].map(Math.round);
     });
     await open(page);
-    expect(await room()).toEqual([72, 197]);
+    expect(await room()).toEqual([72, 221]); // 197 with the line at 80px: three rows, each 8px shorter at 72px
     expect(await page.locator('.home-source').evaluate((el) => Math.round(parseFloat(getComputedStyle(el).marginTop))), 'clear air between the line and its source').toBe(48);
     for (const [width, height] of [[1940, 1080], [1024, 768], [768, 1024]]) {
       await page.setViewportSize({ width, height });
       const [above, below] = await room();
       expect(below, `${width}×${height}`).toBeGreaterThan(above);
       expect(above, `${width}×${height}`).toBeGreaterThan(50);
-    }
-  });
-
-  test('on a phone the sky is as tall as its text, and the second essay has started before the fold', async ({ page }) => {
-    for (const [width, height] of [[390, 844], [360, 740], [430, 932]]) {
-      await page.setViewportSize({ width, height });
-      await open(page);
-      const [above, gap, below, title] = await page.evaluate(() => {
-        const r = (sel) => document.querySelector(sel).getBoundingClientRect();
-        return [r('.home-line').top - r('.nav-intro--below').bottom, r('.home-source').top - r('.home-line').bottom,
-          r('.home-strip').top - r('.home-source').bottom, r('.home-tile--2 .home-tile-title').top].map(Math.round);
-      });
-      expect([above, gap, below], `${width}×${height}`).toEqual([56, 26, 48]);
-      expect(title, `${width}×${height}: the second essay's title is in sight`).toBeLessThan(height - 28);
     }
   });
 

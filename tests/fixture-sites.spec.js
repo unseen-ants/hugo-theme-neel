@@ -506,6 +506,12 @@ ctaText: { text: "Start here", url: "/start-here/" }
       // theme-color follows the resolved skin
       expect(site.read('notes/a/index.html')).toContain('<meta name="theme-color" content="#0d1e35">');
       expect(site.read('posts/c/index.html')).toContain('<meta name="theme-color" content="#e9e7df">');
+      // …and so does the colour scheme: dark on a Neel page, nothing on a Taj one, its homepage too
+      const schemes = (rel) => [...site.read(rel).matchAll(/<meta name="(?:color-scheme|darkreader-lock)"[^>]*>/g)].map((m) => m[0]);
+      expect(schemes('notes/a/index.html')).toEqual(['<meta name="color-scheme" content="dark">']);
+      expect(schemes('notes/b/index.html')).toEqual([]);
+      expect(schemes('posts/c/index.html')).toEqual([]);
+      expect(schemes('index.html')).toEqual([]);
     } finally {
       site.cleanup();
     }
@@ -4835,6 +4841,65 @@ expect([one, three, six, seven, oldest, fewer].map((site) => homeOf(site).still)
       expect(said).toEqual(summaries.map(([, cut]) => cut));
     } finally {
       site.cleanup();
+    }
+  });
+
+  // home.spec reads the demo's first screen on eight phones; these are the sites whose words are another size.
+  test('on a phone the first tile ends at the foot of the screen, whatever the line, the intro and the first tile hold', async ({ page }) => {
+    const LONG_LINE = 'What a team chooses not to build says more about its platform than any roadmap, so write the refusals down where people will find them.';
+    const intro = (text) => (text ? `[params]\n  intro = "${text}"\n` : '');
+    const essays = (line, firstTitle) => ({
+      ...homeEssays(1, 2, 3, 4),
+      ...Object.fromEntries([homeEssay(5), homeEssay(6, `lead_line: "${line}"\n`)]),
+      ...(firstTitle ? { 'content/posts/e5.md': `---\ntitle: "${firstTitle}"\ndate: 2025-05-10\ntags: ["Topic 2"]\n---\n\nBody.\n` } : {}),
+    });
+    const sites = [
+      ['a short line, no intro, a first tile of two lines', HOME, essays('Write it down.', 'The Pager Rotation That Nobody Wanted to Own')],
+      ['a long line, an intro of three lines', `${HOME}${intro('Platform engineer in a small team. Notes on the small decisions that compound, the ones that do not, and the meetings in between.')}`, essays(LONG_LINE)],
+      ['an intro of one line, a site of one essay', `${HOME}${intro('Notes.')}`, Object.fromEntries([homeEssay(1, 'lead_line: "One essay, and its tile."\n')])],
+    ];
+    const screen = (page) => page.evaluate(() => {
+      const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const tiles = document.querySelectorAll('.home-tile');
+      const intro = document.querySelector('.nav-intro--below');
+      const top = intro && intro.getClientRects().length ? r('.nav-intro--below').bottom : r('.site-header').bottom;
+      const source = document.querySelector('.home-source') ? r('.home-source').bottom : r('.home-line').bottom;
+      return { screen: innerHeight, above: r('.home-line').top - top - 56, below: r('.home-strip').top - source - 48,
+        first: tiles[0]?.getBoundingClientRect().bottom, second: tiles[1]?.getBoundingClientRect().top, titleLines: tiles[0] ? Math.round(tiles[0].querySelector('.home-tile-title').offsetHeight / parseFloat(getComputedStyle(tiles[0].querySelector('.home-tile-title')).lineHeight)) : 0 };
+    });
+    for (const [what, config, files] of sites) {
+      const site = built({ config, files });
+      try {
+        await servePublic(page, site);
+        for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 839 }, { width: 360, height: 640 }]) {
+          await page.setViewportSize(viewport);
+          await page.goto('http://fixture.test/');
+          await page.evaluate(() => document.fonts.ready);
+          const at = await screen(page);
+          const where = `${what}, ${viewport.width}×${viewport.height}`;
+          const fold = Math.min(at.screen, 760);
+          if (at.above < 0.5 && at.below < 0.5) expect(at.first, `${where}: the words are taller than the first screen`).toBeGreaterThanOrEqual(fold - 0.5);
+          else expect(Math.abs(at.first - fold), `${where}: the first tile ends at ${at.first}, the fold at ${fold}`).toBeLessThan(1);
+          expect(at.second - at.first, where).toBeCloseTo(3, 0);
+          expect(Math.abs(at.below - 2 * at.above), `${where}: a third of the room over the line`).toBeLessThan(2);
+          if (what.startsWith('a short line')) expect(at.titleLines, `${where}: the first tile's title is two lines`).toBe(2);
+        }
+      } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        site.cleanup();
+      }
+    }
+    // with no essays there are no tiles to hold off: the sky stays as tall as its words
+    const empty = built({ config: `${HOME}${intro('Notes.')}`, files: {} });
+    try {
+      await servePublic(page, empty);
+      await page.setViewportSize({ width: 390, height: 664 });
+      await page.goto('http://fixture.test/');
+      expect(await page.locator('.home-tile').count()).toBe(0);
+      expect(await page.locator('.page').evaluate((el) => getComputedStyle(el).display)).toBe('flex');
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      empty.cleanup();
     }
   });
 

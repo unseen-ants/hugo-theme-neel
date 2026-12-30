@@ -23,7 +23,11 @@
       {{- if $dated }}{{ partial "date.html" (dict "t" $p.Date "style" "shortMonthYear") }}{{ end -}}
       <span class="home-tile-time">{{ if or $topic $dated }} · {{ end }}{{ $p.ReadingTime }} {{ i18n "minShort" }}</span></p>
     <h2 class="home-tile-title"><a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a></h2>
-    {{- with partial "plain-text.html" $p.Params.summary }}
+    {{- /* the essay's `summary` front matter, as the essay's standfirst reads it (essay.html): Hugo
+           0.169.0 moved it from .Params.summary to .RawSummary and warns on the old name */ -}}
+    {{- $summary := "" }}
+    {{- if ge hugo.Version "0.169.0" }}{{ $summary = $p.RawSummary }}{{ else }}{{ $summary = $p.Params.summary }}{{ end }}
+    {{- with partial "plain-text.html" $summary }}
     {{- /* About two lines of a widened tile: as many whole sentences as fit in 90 characters, if they
            come to 40 or more, else a cut at a word. A sentence ends in a word of three letters or more
            ("e.g." and "Dr." don't end one) and the next doesn't start with a small letter. */}}

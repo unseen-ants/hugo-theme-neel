@@ -225,6 +225,33 @@ test.describe('JSON-LD', () => {
   });
 });
 
+// Said before any stylesheet, so the browser paints the ground dark from the start, and Dark Reader, which reads a page
+// caught before its CSS as white and darkens it again, leaves it alone. It trusts color-scheme only when it is exactly
+// dark, light, only dark or only light (getDeclaredDarkTheme, src/inject/detector.ts), so the Neel homepage, which follows
+// the device, carries its lock. A Taj page says nothing.
+test.describe('the colour scheme', () => {
+  const declared = (page) => page.evaluate(() => ({
+    scheme: [...document.querySelectorAll('meta[name="color-scheme"]')].map((m) => m.content),
+    lock: document.querySelectorAll('meta[name="darkreader-lock"]').length,
+    // before the first stylesheet, so nothing can be checked before it
+    early: [...document.head.children].findIndex((el) => el.matches('meta[name="color-scheme"]'))
+      < [...document.head.children].findIndex((el) => el.matches('link[rel="stylesheet"], style')),
+  }));
+  for (const [url, scheme, lock] of [
+    ['/', ['light dark'], 1],
+    ['/posts/', ['dark'], 0], ['/posts/say-no-in-writing/', ['dark'], 0], ['/topics/', ['dark'], 0], ['/tags/', ['dark'], 0],
+    ['/about/', ['dark'], 0], ['/search/', ['dark'], 0], ['/404.html', ['dark'], 0],
+    ['/not-just-work/', [], 0], // the Taj section
+  ]) {
+    test(`${url} declares ${scheme.length ? scheme[0] : 'nothing'}${lock ? ', and locks Dark Reader out' : ''}`, async ({ page }) => {
+      await page.goto(url);
+      const got = await declared(page);
+      expect({ scheme: got.scheme, lock: got.lock }).toEqual({ scheme, lock });
+      if (scheme.length) expect(got.early, 'before the stylesheets').toBe(true);
+    });
+  }
+});
+
 test.describe('robots, keywords, feed and icons', () => {
   test('robots: index, follow, on every page — no noindex unless a site or a page asks', async ({ page }) => {
     for (const [kind, url] of Object.entries(KINDS)) expect((await head(page, url)).meta('robots'), kind).toBe('index, follow');

@@ -64,11 +64,13 @@ a topic is now just a tag (an essay's first). Keep it green.
 
 `.github/workflows/ci.yml` runs on every push to `main`, on pull requests and by hand. It has two jobs.
 
-- **test** builds the exampleSite with `hugo --panicOnWarning` and runs this suite on two Hugos, as the jobs
-  `test (floor)` and `test (demo)`: the oldest the theme supports (`theme.toml`'s `min_version`, which must equal
-  `hugo.toml`'s `module.hugoVersion.min`) and the one the demo builds with (`netlify.toml`'s `HUGO_VERSION`). A
-  manual run can name another Hugo instead, `latest` included. Each Hugo is downloaded from its release page and
-  its checksum checked before it runs.
+- **test** builds the exampleSite with `hugo --panicOnWarning` and runs this suite on three Hugos, as the jobs
+  `test (floor)`, `test (demo)` and `test (latest)`: the oldest the theme supports (`theme.toml`'s `min_version`,
+  which must equal `hugo.toml`'s `module.hugoVersion.min`), the one the demo builds with (`netlify.toml`'s
+  `HUGO_VERSION`) and the newest there is (as the Go module proxy names it). Hugo turns a deprecation into an
+  error some releases later, so a new release can turn `test (latest)` red on a change that didn't cause it: the
+  theme then needs a fix before its next release. A manual run can name one Hugo instead, `latest` or a release.
+  Each Hugo is downloaded from its release page and its checksum checked before it runs.
   - The suite runs with `--fail-on-flaky-tests` and two workers. `playwright.config.js` retries a failed test
     once on CI so that a flake gets named, and a test that fails and then passes on its retry still fails the
     run: a flake is fixed, not retried until it passes.

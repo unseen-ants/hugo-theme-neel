@@ -16,7 +16,7 @@
        the block is empty, and the head writes the permalink. */ -}}
 {{- block "paginate" . }}{{ end -}}
 <head>
-{{ partial "head.html" (dict "ctx" . "themeColor" (cond (eq $skin "taj") "#e9e7df" "#0d1e35") "neelHome" $neelHome) }}
+{{ partial "head.html" (dict "ctx" . "themeColor" (cond (eq $skin "taj") "#e9e7df" "#0d1e35") "neelHome" $neelHome "skin" $skin) }}
 </head>
 <body data-skin="{{ $skin }}" data-kind="{{ .Kind }}">
   <div class="page">

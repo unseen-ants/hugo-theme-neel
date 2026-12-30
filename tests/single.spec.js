@@ -249,9 +249,11 @@ test.describe('code blocks (Hugo highlighter)', () => {
     await expect(wrap).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     const pre = wrap.locator('pre.chroma');
     await expect(pre).toHaveCSS('background-color', 'rgb(7, 20, 32)'); // Neel --surface-dark
-    // block code drops the inline-code pill, and keywords take the accent
+    // block code drops the inline-code pill, and keywords take the accent. Which keyword class a token gets is Chroma's:
+    // Hugo 0.173's reads HCL's `terraform` and `backend` as names (.nx) where 0.168's read keywords (.k), and `true` as
+    // .kc where it read .kt, so the first keyword of any class
     await expect(pre.locator('code')).toHaveCSS('padding-left', '0px');
-    await expect(pre.locator('.k').first()).toHaveCSS('color', 'rgb(200, 113, 74)');
+    await expect(pre.locator('.k, .kc, .kd, .kn, .kp, .kr, .kt').first()).toHaveCSS('color', 'rgb(200, 113, 74)');
   });
 });
 
